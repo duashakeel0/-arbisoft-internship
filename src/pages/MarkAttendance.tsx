@@ -1,36 +1,54 @@
+import { useState } from "react";
+import type { FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import "./MarkAttendance.css";
 
 import type { AttendanceForm } from "../types/attendance";
+import { markAttendanceApi } from "../api/attendance";
+
+type RegisteredFields = Omit<AttendanceForm, "status">;
 
 function MarkAttendance() {
+  // Controlled input: managed with useState + value/onChange instead of
+  // react-hook-form's register, alongside the uncontrolled fields below.
+  const [status, setStatus] = useState("");
+  const [statusError, setStatusError] = useState("");
+
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<AttendanceForm>();
+  } = useForm<RegisteredFields>();
 
-  const onSubmit = async (data: AttendanceForm) => {
+  const submitAttendance = async (formValues: RegisteredFields) => {
+    if (!status) return;
+
+    const data: AttendanceForm = { ...formValues, status };
+
     try {
-      console.log(data);
-
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-
+      await markAttendanceApi(data);
       toast.success("Attendance marked successfully!");
       reset();
-    } catch {
-      toast.error("Failed to mark attendance.");
+      setStatus("");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to mark attendance.",
+      );
     }
+  };
+
+  const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
+    setStatusError(status ? "" : "Please select a status");
+    void handleSubmit(submitAttendance)(event);
   };
 
   return (
     <div className="form-card">
       <h1>Mark Attendance</h1>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={onFormSubmit}>
         <div className="form-group">
           <label htmlFor="studentName">Student Name</label>
 
@@ -76,9 +94,7 @@ function MarkAttendance() {
             })}
           />
 
-          {errors.date && (
-            <p className="error">{errors.date.message}</p>
-          )}
+          {errors.date && <p className="error">{errors.date.message}</p>}
         </div>
 
         <div className="form-group">
@@ -86,9 +102,11 @@ function MarkAttendance() {
 
           <select
             id="status"
-            {...register("status", {
-              required: "Please select a status",
-            })}
+            value={status}
+            onChange={(event) => {
+              setStatus(event.target.value);
+              if (event.target.value) setStatusError("");
+            }}
           >
             <option value="">Select Status</option>
             <option value="Present">Present</option>
@@ -96,16 +114,10 @@ function MarkAttendance() {
             <option value="Late">Late</option>
           </select>
 
-          {errors.status && (
-            <p className="error">{errors.status.message}</p>
-          )}
+          {statusError && <p className="error">{statusError}</p>}
         </div>
 
-        <button
-          className="submit-btn"
-          type="submit"
-          disabled={isSubmitting}
-        >
+        <button className="submit-btn" type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Submitting..." : "Mark Attendance"}
         </button>
       </form>
