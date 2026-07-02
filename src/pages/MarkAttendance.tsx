@@ -6,6 +6,7 @@ import "./MarkAttendance.css";
 
 import type { AttendanceForm } from "../types/attendance";
 import { markAttendanceApi } from "../api/attendance";
+import { useAttendanceContext } from "../hooks/useAttendanceContext";
 
 type RegisteredFields = Omit<AttendanceForm, "status">;
 
@@ -14,6 +15,8 @@ function MarkAttendance() {
   // react-hook-form's register, alongside the uncontrolled fields below.
   const [status, setStatus] = useState("");
   const [statusError, setStatusError] = useState("");
+
+  const { addRecord } = useAttendanceContext();
 
   const {
     register,
@@ -29,6 +32,7 @@ function MarkAttendance() {
 
     try {
       await markAttendanceApi(data);
+      addRecord(data);
       toast.success("Attendance marked successfully!");
       reset();
       setStatus("");
