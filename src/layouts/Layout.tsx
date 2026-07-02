@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
+
 import Navbar from "./Navbar";
 import Sidebar from "./Sidebar";
 import "./Layout.css";
 
 type LayoutProps = {
-  children: React.ReactNode;
+  children: ReactNode;
 };
 
 function Layout({ children }: LayoutProps) {

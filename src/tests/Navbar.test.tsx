@@ -1,13 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
-import Navbar from "../components/Navbar";
+import Navbar from "../layouts/Navbar";
 
 describe("Navbar", () => {
   test("renders CampusHub title", () => {
     render(
       <BrowserRouter>
         <Navbar />
-      </BrowserRouter>
+      </BrowserRouter>,
     );
 
     expect(screen.getByText("CampusHub")).toBeInTheDocument();
@@ -17,7 +17,7 @@ describe("Navbar", () => {
     render(
       <BrowserRouter>
         <Navbar />
-      </BrowserRouter>
+      </BrowserRouter>,
     );
 
     expect(screen.getByText("Dashboard")).toBeInTheDocument();

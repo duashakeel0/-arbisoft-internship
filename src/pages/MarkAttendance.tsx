@@ -2,23 +2,28 @@ import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import "./MarkAttendance.css";
 
-type AttendanceForm = {
-  studentName: string;
-  studentId: string;
-  date: string;
-  status: string;
-};
+import type { AttendanceForm } from "../types/attendance";
 
 function MarkAttendance() {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    reset,
+    formState: { errors, isSubmitting },
   } = useForm<AttendanceForm>();
 
-  const onSubmit = (data: AttendanceForm) => {
-    console.log(data);
-    toast.success("Attendance marked successfully!");
+  const onSubmit = async (data: AttendanceForm) => {
+    try {
+      console.log(data);
+
+      // Simulate API call
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      toast.success("Attendance marked successfully!");
+      reset();
+    } catch {
+      toast.error("Failed to mark attendance.");
+    }
   };
 
   return (
@@ -27,9 +32,10 @@ function MarkAttendance() {
 
       <form onSubmit={handleSubmit(onSubmit)}>
         <div className="form-group">
-          <label>Student Name</label>
+          <label htmlFor="studentName">Student Name</label>
 
           <input
+            id="studentName"
             {...register("studentName", {
               required: "Student Name is required",
             })}
@@ -41,11 +47,16 @@ function MarkAttendance() {
         </div>
 
         <div className="form-group">
-          <label>Student ID</label>
+          <label htmlFor="studentId">Student ID</label>
 
           <input
+            id="studentId"
             {...register("studentId", {
               required: "Student ID is required",
+              pattern: {
+                value: /^[A-Za-z0-9]+$/,
+                message: "Student ID must be alphanumeric",
+              },
             })}
           />
 
@@ -55,9 +66,10 @@ function MarkAttendance() {
         </div>
 
         <div className="form-group">
-          <label>Date</label>
+          <label htmlFor="date">Date</label>
 
           <input
+            id="date"
             type="date"
             {...register("date", {
               required: "Date is required",
@@ -70,9 +82,10 @@ function MarkAttendance() {
         </div>
 
         <div className="form-group">
-          <label>Status</label>
+          <label htmlFor="status">Status</label>
 
           <select
+            id="status"
             {...register("status", {
               required: "Please select a status",
             })}
@@ -88,8 +101,12 @@ function MarkAttendance() {
           )}
         </div>
 
-        <button className="submit-btn" type="submit">
-          Mark Attendance
+        <button
+          className="submit-btn"
+          type="submit"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Submitting..." : "Mark Attendance"}
         </button>
       </form>
     </div>

@@ -1,86 +1,77 @@
-.form-card{
+.form-card {
+  background: white;
 
-    background:white;
+  width: 500px;
 
-    width:500px;
+  padding: 30px;
 
-    padding:30px;
+  border-radius: 12px;
 
-    border-radius:12px;
-
-    box-shadow:0 5px 20px rgba(0,0,0,.08);
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
 }
 
-.form-card h1{
-
-    margin-bottom:25px;
+.form-card h1 {
+  margin-bottom: 25px;
 }
 
-.form-group{
-
-    margin-bottom:18px;
+.form-group {
+  margin-bottom: 18px;
 }
 
-.form-group label{
+.form-group label {
+  display: block;
 
-    display:block;
+  margin-bottom: 8px;
 
-    margin-bottom:8px;
-
-    font-weight:600;
+  font-weight: 600;
 }
 
 .form-group input,
-.form-group select{
+.form-group select {
+  width: 100%;
 
-    width:100%;
+  padding: 12px;
 
-    padding:12px;
+  border: 1px solid #ddd;
 
-    border:1px solid #ddd;
+  border-radius: 8px;
 
-    border-radius:8px;
-
-    font-size:15px;
+  font-size: 15px;
 }
 
 .form-group input:focus,
-.form-group select:focus{
+.form-group select:focus {
+  outline: none;
 
-    outline:none;
-
-    border-color:#2563eb;
+  border-color: #2563eb;
 }
 
-.error{
+.error {
+  color: red;
 
-    color:red;
+  font-size: 14px;
 
-    font-size:14px;
-
-    margin-top:5px;
+  margin-top: 5px;
 }
 
-.submit-btn{
+.submit-btn {
+  width: 100%;
 
-    width:100%;
+  padding: 14px;
 
-    padding:14px;
+  background: #eb2571;
 
-    background:#eb2571;
+  color: white;
 
-    color:white;
+  border: none;
 
-    border:none;
+  border-radius: 8px;
 
-    border-radius:8px;
+  font-size: 16px;
 
-    font-size:16px;
-
-    font-weight:bold;
+  font-weight: bold;
 }
 
-.submit-btn:hover{
-
-    background:#1d4ed8;
+.submit-btn:hover {
+  background: #1d4ed8;
 }
