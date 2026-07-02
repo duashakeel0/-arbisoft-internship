@@ -6,8 +6,7 @@ interface User {
   name: string;
 }
 
-
-function UserCard({ name }: { name: string }) {
+function UserCard({ name }: Pick<User, "name">) {
   return <h3>{name}</h3>;
 }
 
@@ -16,10 +15,26 @@ function identity<T>(value: T): T {
   return value;
 }
 
+// Closures: createCounter() returns functions that keep a private
+// reference to `count` from the enclosing scope, so it "remembers" its
+// value between calls without exposing it anywhere else.
+function createCounter() {
+  let count = 0;
+
+  return {
+    increment: () => (count += 1),
+    value: () => count,
+  };
+}
+
+const counter = createCounter();
+
 export default function App() {
   // React State Example
-const [count, setCount] = useState(0);
-    const [show, setShow] = useState(true);
+  const [count, setCount] = useState(0);
+  const [show, setShow] = useState(true);
+  const [result, setResult] = useState<string | null>(null);
+  const [closureValue, setClosureValue] = useState(counter.value());
 
   const users: User[] = [
     { id: 1, name: "Ali" },
@@ -39,37 +54,35 @@ const [count, setCount] = useState(0);
   }
 
   const promiseExample = () => {
-    Promise.resolve("Promise completed")
-      .then((message) => alert(message));
+    Promise.resolve("Promise completed").then(setResult);
   };
 
   const asyncExample = async () => {
-    const result = await Promise.resolve(
-      "Async Await completed"
-    );
+    const result = await Promise.resolve("Async Await completed");
 
     alert(result);
   };
 
+  const closureExample = () => {
+    counter.increment();
+    setClosureValue(counter.value());
+  };
+
   return (
-    <div style={{ padding: "20px" }}>
+    <div className="playground">
       <h1>Concept Playground</h1>
 
       <h2>State Example</h2>
 
       <p>Count: {count}</p>
 
-      <button onClick={() => setCount(count + 1)}>
-        Increment
-      </button>
+      <button onClick={() => setCount(count + 1)}>Increment</button>
 
       <hr />
 
       <h2>Conditional Rendering</h2>
 
-      <button onClick={() => setShow(!show)}>
-        Toggle Details
-      </button>
+      <button onClick={() => setShow(!show)}>Toggle Details</button>
 
       {show && <p>Details are visible.</p>}
 
@@ -85,23 +98,30 @@ const [count, setCount] = useState(0);
 
       <h2>TypeScript Generic</h2>
 
-      <p>{identity("Hello Generics")}</p>
+      <p>identity("Hello Generics") = {identity("Hello Generics")}</p>
+      <p>identity(42) = {identity(42)}</p>
+
+      <hr />
+
+      <h2>Closures</h2>
+
+      <p>
+        createCounter() remembers its own count between calls: {closureValue}
+      </p>
+
+      <button onClick={closureExample}>Increment via closure</button>
 
       <hr />
 
       <h2>JavaScript Async Concepts</h2>
 
-      <button onClick={callbackExample}>
-        Callback
-      </button>
+      <button onClick={callbackExample}>Callback</button>
 
-      <button onClick={promiseExample}>
-        Promise
-      </button>
+      <button onClick={promiseExample}>Promise</button>
 
-      <button onClick={asyncExample}>
-        Async/Await
-      </button>
+      {result && <p>{result}</p>}
+
+      <button onClick={asyncExample}>Async/Await</button>
     </div>
   );
 }
