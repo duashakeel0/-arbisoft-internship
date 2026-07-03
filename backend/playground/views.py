@@ -78,3 +78,19 @@ def echo_headers(request):
     response = JsonResponse({"your_user_agent": user_agent}, status=200)
     response["X-Playground-Demo"] = "true"
     return response
+
+
+def error_demo(request):
+    """GET ?simulate_error=true -> deliberately returns 500.
+
+    The distinction from 400: a 400 means the CLIENT sent something
+    wrong (bad input, the request itself is invalid). A 500 means the
+    request was perfectly valid but the SERVER failed while handling
+    it - not the client's fault, and not something the client can fix
+    by changing what it sent.
+    """
+    if request.GET.get("simulate_error") == "true":
+        return JsonResponse(
+            {"error": "Something went wrong on our end"}, status=500
+        )
+    return JsonResponse({"ok": True}, status=200)
