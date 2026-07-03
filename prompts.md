@@ -122,3 +122,21 @@ Help me configure Ruff for the Django project and fix any lint errors it reports
 ### Prompt 3
 
 Help me verify the Django dev server runs correctly and generate a requirements.txt and .gitignore for the Python project.
+
+### Week 2 Day 2 Prompts
+
+### Prompt 1
+
+Explain the HTTP request/response cycle, status code conventions (2xx/4xx/5xx), and what idempotency means for PUT vs POST, then help me build small Django views that deliberately demonstrate 200, 201, 400, and 404 depending on input.
+
+### Prompt 2
+
+Help me build a view that reads a request header and sets a custom response header, to make the request/response headers concept concrete.
+
+### Prompt 3
+
+Explain what Django middleware actually does between the URL dispatcher and the view, then help me write a small custom middleware that logs each request/response and times it, so I can see the effect directly instead of just reading about it.
+
+### Prompt 4
+
+Help me figure out why my POST/PUT requests were returning 403 instead of the status codes I coded, and explain the fix.
