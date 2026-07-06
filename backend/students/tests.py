@@ -82,6 +82,21 @@ class TestStudentAPI:
         student.refresh_from_db()
         assert student.name == "Bilal Hussain"
 
+    def test_partial_update_student_returns_200(self, api_client):
+        student = Student.objects.create(
+            student_id="S206", name="Hamza", department="Computer Science"
+        )
+
+        response = api_client.patch(
+            f"/api/students/{student.id}/",
+            {"department": "Data Science"},
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        student.refresh_from_db()
+        assert student.department == "Data Science"
+        assert student.name == "Hamza"
+
     def test_delete_student_returns_204(self, api_client):
         student = Student.objects.create(
             student_id="S205", name="Sara", department="Computer Science"
