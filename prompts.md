@@ -158,3 +158,18 @@ Help me install Django REST Framework and build full CRUD endpoints for both mod
 ### Prompt 4
 
 Help me manually verify every CRUD endpoint (create, list, retrieve, update, partial update, delete) for both resources using curl, including checking that deleting a Student cascades to delete their AttendanceRecords.
+
+### Week 2 Day 4 Prompts
+
+### Prompt 1
+
+Explain where validation belongs in a DRF project, then help me add a required-field check and a format check (student_id must be alphanumeric) to the Student serializer, and a date-not-in-the-future check plus a no-duplicate-attendance-per-day check to the AttendanceRecord serializer.
+
+### Prompt 2
+
+Help me confirm DRF's ModelViewSet already returns the correct status codes (201 create, 200 read/update, 204 delete, 400 invalid input, 404 not found) and verify each one manually with curl rather than assuming the defaults are correct.
+
+### Prompt 3
+
+Set up pytest-django and generate unit tests for both the Student and AttendanceRecord API endpoints, covering success cases, validation failures, and not-found cases. Review each generated test and run them to confirm they actually pass before accepting them.
+
