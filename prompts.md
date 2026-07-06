@@ -140,3 +140,21 @@ Explain what Django middleware actually does between the URL dispatcher and the 
 ### Prompt 4
 
 Help me figure out why my POST/PUT requests were returning 403 instead of the status codes I coded, and explain the fix.
+
+### Week 2 Day 3 Prompts
+
+### Prompt 1
+
+Help me model Student and AttendanceRecord with the Django ORM, matching the same domain as the CampusHub frontend, with a one-to-many relationship (a Student has many AttendanceRecords) via a ForeignKey.
+
+### Prompt 2
+
+Explain what makemigrations and migrate actually do, then help me generate and apply the migrations for the new models.
+
+### Prompt 3
+
+Help me install Django REST Framework and build full CRUD endpoints for both models using ModelViewSet and DefaultRouter, with minimal boilerplate.
+
+### Prompt 4
+
+Help me manually verify every CRUD endpoint (create, list, retrieve, update, partial update, delete) for both resources using curl, including checking that deleting a Student cascades to delete their AttendanceRecords.
