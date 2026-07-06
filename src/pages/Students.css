@@ -73,3 +73,20 @@
   background: #f3f4f6;
   font-weight: 600;
 }
+
+.students-table button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  background: white;
+  cursor: pointer;
+}
+
+.students-table button:hover {
+  background: #f3f4f6;
+}
+
+.students-table button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

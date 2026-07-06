@@ -4,9 +4,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 
 import "./Students.css";
-import { createStudent, fetchStudents } from "../api/students";
+import { createStudent, deleteStudent, fetchStudents } from "../api/students";
 import { fetchAttendanceRecords } from "../api/attendance";
-import type { StudentInput } from "../types/student";
+import type { Student, StudentInput } from "../types/student";
 
 function Students() {
   const queryClient = useQueryClient();
@@ -46,8 +46,34 @@ function Students() {
     },
   });
 
+  const deleteStudentMutation = useMutation({
+    mutationFn: deleteStudent,
+    onSuccess: () => {
+      // Deleting a student cascades and deletes their attendance records
+      // too, so both lists need to refresh.
+      queryClient.invalidateQueries({ queryKey: ["students"] });
+      queryClient.invalidateQueries({ queryKey: ["records"] });
+      toast.success("Student removed.");
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to remove student.",
+      );
+    },
+  });
+
   const onAddStudent = (input: StudentInput) => {
     createStudentMutation.mutate(input);
+  };
+
+  const onDeleteStudent = (student: Student) => {
+    const confirmed = window.confirm(
+      `Remove ${student.name} (${student.studentId})? This will also delete their attendance history.`,
+    );
+
+    if (confirmed) {
+      deleteStudentMutation.mutate(student.id);
+    }
   };
 
   // Computed once per records change instead of re-filtering the full
@@ -133,6 +159,7 @@ function Students() {
               <th>Name</th>
               <th>Department</th>
               <th>Attendance Marked</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -142,6 +169,15 @@ function Students() {
                 <td>{student.name}</td>
                 <td>{student.department}</td>
                 <td>{attendanceCountByStudentId.get(student.id) ?? 0}</td>
+                <td>
+                  <button
+                    type="button"
+                    disabled={deleteStudentMutation.isPending}
+                    onClick={() => onDeleteStudent(student)}
+                  >
+                    Delete
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>

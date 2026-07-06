@@ -1,5 +1,5 @@
 import type { Student, StudentInput } from "../types/student";
-import { API_BASE_URL, parseJsonOrThrow } from "./client";
+import { API_BASE_URL, ensureOkOrThrow, parseJsonOrThrow } from "./client";
 
 // Shape DRF's StudentSerializer actually returns - snake_case, matching
 // the Django model fields, not the frontend's naming convention.
@@ -43,4 +43,11 @@ export async function createStudent(input: StudentInput): Promise<Student> {
   });
   const data = await parseJsonOrThrow<StudentResponse>(response);
   return mapStudent(data);
+}
+
+export async function deleteStudent(id: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/students/${id}/`, {
+    method: "DELETE",
+  });
+  await ensureOkOrThrow(response);
 }

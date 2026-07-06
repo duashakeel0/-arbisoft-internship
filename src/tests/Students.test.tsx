@@ -1,7 +1,11 @@
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import toast from "react-hot-toast";
 import Students from "../pages/Students";
-import { createStudent, fetchStudents } from "../api/students";
+import {
+  createStudent,
+  deleteStudent,
+  fetchStudents,
+} from "../api/students";
 import { fetchAttendanceRecords } from "../api/attendance";
 import { renderWithQueryClient } from "./testUtils";
 
@@ -12,6 +16,7 @@ vi.mock("react-hot-toast", () => ({
 vi.mock("../api/students", () => ({
   fetchStudents: vi.fn(),
   createStudent: vi.fn(),
+  deleteStudent: vi.fn(),
 }));
 
 vi.mock("../api/attendance", () => ({
@@ -117,5 +122,40 @@ describe("Students", () => {
         "student with this student id already exists.",
       );
     });
+  });
+
+  test("asks for confirmation and deletes the student when confirmed", async () => {
+    vi.mocked(deleteStudent).mockResolvedValue(undefined);
+    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    renderPage();
+
+    await screen.findByRole("cell", { name: "Ali Khan" });
+
+    fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+
+    expect(confirmSpy).toHaveBeenCalledWith(
+      "Remove Ali Khan (S101)? This will also delete their attendance history.",
+    );
+
+    await waitFor(() => {
+      expect(deleteStudent).toHaveBeenCalledWith(1, expect.anything());
+    });
+
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith("Student removed.");
+    });
+  });
+
+  test("does not delete the student when confirmation is cancelled", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+
+    renderPage();
+
+    await screen.findByRole("cell", { name: "Ali Khan" });
+
+    fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+
+    expect(deleteStudent).not.toHaveBeenCalled();
   });
 });
