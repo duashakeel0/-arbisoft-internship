@@ -4,16 +4,20 @@ import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import "./MarkAttendance.css";
 
-import type { AttendanceForm } from "../types/attendance";
+import type { AttendanceForm, AttendanceStatus } from "../types/attendance";
+import { ATTENDANCE_STATUSES } from "../types/attendance";
 import { markAttendanceApi } from "../api/attendance";
+import { useAttendanceContext } from "../hooks/useAttendanceContext";
 
 type RegisteredFields = Omit<AttendanceForm, "status">;
 
 function MarkAttendance() {
   // Controlled input: managed with useState + value/onChange instead of
   // react-hook-form's register, alongside the uncontrolled fields below.
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState<AttendanceStatus | "">("");
   const [statusError, setStatusError] = useState("");
+
+  const { addRecord } = useAttendanceContext();
 
   const {
     register,
@@ -29,6 +33,7 @@ function MarkAttendance() {
 
     try {
       await markAttendanceApi(data);
+      addRecord(data);
       toast.success("Attendance marked successfully!");
       reset();
       setStatus("");
@@ -104,14 +109,17 @@ function MarkAttendance() {
             id="status"
             value={status}
             onChange={(event) => {
-              setStatus(event.target.value);
-              if (event.target.value) setStatusError("");
+              const nextStatus = event.target.value as AttendanceStatus | "";
+              setStatus(nextStatus);
+              if (nextStatus) setStatusError("");
             }}
           >
             <option value="">Select Status</option>
-            <option value="Present">Present</option>
-            <option value="Absent">Absent</option>
-            <option value="Late">Late</option>
+            {ATTENDANCE_STATUSES.map((statusOption) => (
+              <option key={statusOption} value={statusOption}>
+                {statusOption}
+              </option>
+            ))}
           </select>
 
           {statusError && <p className="error">{statusError}</p>}

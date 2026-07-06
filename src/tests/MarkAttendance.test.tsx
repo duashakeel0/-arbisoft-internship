@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import toast from "react-hot-toast";
 import MarkAttendance from "../pages/MarkAttendance";
 import { markAttendanceApi } from "../api/attendance";
+import { AttendanceProvider } from "../context/AttendanceContext";
 
 vi.mock("react-hot-toast", () => ({
   default: { success: vi.fn(), error: vi.fn() },
@@ -10,6 +11,14 @@ vi.mock("react-hot-toast", () => ({
 vi.mock("../api/attendance", () => ({
   markAttendanceApi: vi.fn(),
 }));
+
+function renderMarkAttendance() {
+  return render(
+    <AttendanceProvider>
+      <MarkAttendance />
+    </AttendanceProvider>,
+  );
+}
 
 function fillValidForm() {
   fireEvent.change(screen.getByLabelText(/student name/i), {
@@ -32,7 +41,7 @@ describe("MarkAttendance", () => {
   });
 
   test("shows validation errors when submitting an empty form", async () => {
-    render(<MarkAttendance />);
+    renderMarkAttendance();
 
     fireEvent.click(screen.getByRole("button", { name: /mark attendance/i }));
 
@@ -54,7 +63,7 @@ describe("MarkAttendance", () => {
   test("shows a success toast and resets the form after a successful submission", async () => {
     vi.mocked(markAttendanceApi).mockResolvedValueOnce(undefined);
 
-    render(<MarkAttendance />);
+    renderMarkAttendance();
     fillValidForm();
 
     fireEvent.click(screen.getByRole("button", { name: /mark attendance/i }));
@@ -71,7 +80,7 @@ describe("MarkAttendance", () => {
       new Error("Network error. Please try again."),
     );
 
-    render(<MarkAttendance />);
+    renderMarkAttendance();
     fillValidForm();
 
     fireEvent.click(screen.getByRole("button", { name: /mark attendance/i }));

@@ -86,3 +86,25 @@ Integrate react-hot-toast to display success notifications after successful form
 ### Prompt 4
 
 Generate unit tests using Vitest and React Testing Library for the Navbar component and Attendance form validation.
+
+### Day 4 Prompts
+
+### Prompt 1
+
+Refactor the attendance form so submitting it lifts state into a shared AttendanceContext (records + addRecord), instead of the toast-only mock submission from Day 3.
+
+### Prompt 2
+
+Write a custom hook, useAttendanceStats, that derives total/present/absent/late counts from the attendance records, and use it on the Dashboard page.
+
+### Prompt 3
+
+Create a typed API service layer (api/attendance.ts, api/students.ts) with stub functions returning mock data via Promise, matching the AttendanceForm and Student entities.
+
+### Prompt 4
+
+Set up TanStack Query and wire the Students page's student list through useQuery, with loading and error UI driven by React Query's own state.
+
+### Prompt 5
+
+Generate unit tests for the useAttendanceStats hook, the AttendanceContext state updates, and the api/students.ts stub.
