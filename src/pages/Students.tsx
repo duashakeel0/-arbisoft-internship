@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import "./Students.css";
@@ -15,6 +16,18 @@ function Students() {
     queryKey: ["students"],
     queryFn: fetchStudents,
   });
+
+  // Computed once per records change instead of re-filtering the full
+  // records list for every student row (O(n) lookups instead of O(n*m)).
+  const attendanceCountByStudentId = useMemo(() => {
+    const counts = new Map<string, number>();
+
+    for (const record of records ?? []) {
+      counts.set(record.studentId, (counts.get(record.studentId) ?? 0) + 1);
+    }
+
+    return counts;
+  }, [records]);
 
   return (
     <div>
@@ -35,14 +48,12 @@ function Students() {
             </tr>
           </thead>
           <tbody>
-            {students.map((student) => (
+            {students?.map((student) => (
               <tr key={student.id}>
                 <td>{student.id}</td>
                 <td>{student.name}</td>
                 <td>{student.department}</td>
-                <td>
-                  {records.filter((r) => r.studentId === student.id).length}
-                </td>
+                <td>{attendanceCountByStudentId.get(student.id) ?? 0}</td>
               </tr>
             ))}
           </tbody>
