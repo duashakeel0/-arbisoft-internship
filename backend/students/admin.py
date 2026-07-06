@@ -1,5 +1,18 @@
 from django.contrib import admin
 
+from attendance.models import AttendanceRecord
+
 from .models import Student
 
-admin.site.register(Student)
+
+class AttendanceRecordInline(admin.TabularInline):
+    model = AttendanceRecord
+    extra = 1
+
+
+@admin.register(Student)
+class StudentAdmin(admin.ModelAdmin):
+    list_display = ["student_id", "name", "department"]
+    search_fields = ["student_id", "name", "department"]
+    list_filter = ["department"]
+    inlines = [AttendanceRecordInline]
