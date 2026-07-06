@@ -1,5 +1,6 @@
 export interface Student {
-  id: string;
+  id: number;
+  studentId: string;
   name: string;
   department: string;
 }

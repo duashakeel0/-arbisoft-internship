@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import type { AttendanceRecord } from "../context/attendance-context";
+import type { AttendanceRecord } from "../types/attendance";
 
 export interface AttendanceStats {
   total: number;
