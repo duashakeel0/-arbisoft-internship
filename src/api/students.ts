@@ -1,15 +1,53 @@
-import type { Student } from "../types/student";
+import type { Student, StudentInput } from "../types/student";
+import { API_BASE_URL, ensureOkOrThrow, parseJsonOrThrow } from "./client";
 
-const mockStudents: Student[] = [
-  { id: "S101", name: "Ali Khan", department: "Computer Science" },
-  { id: "S102", name: "Sara Ahmed", department: "Software Engineering" },
-  { id: "S103", name: "Bilal Hussain", department: "Computer Science" },
-  { id: "S104", name: "Ayesha Tariq", department: "Data Science" },
-  { id: "S105", name: "Hamza Malik", department: "Software Engineering" },
-];
+// Shape DRF's StudentSerializer actually returns - snake_case, matching
+// the Django model fields, not the frontend's naming convention.
+interface StudentResponse {
+  id: number;
+  student_id: string;
+  name: string;
+  department: string;
+}
 
-export function fetchStudents(): Promise<Student[]> {
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(mockStudents), 500);
+function mapStudent(data: StudentResponse): Student {
+  return {
+    id: data.id,
+    studentId: data.student_id,
+    name: data.name,
+    department: data.department,
+  };
+}
+
+export async function fetchStudents(): Promise<Student[]> {
+  const response = await fetch(`${API_BASE_URL}/students/`);
+  const data = await parseJsonOrThrow<StudentResponse[]>(response);
+  return data.map(mapStudent);
+}
+
+export async function fetchStudent(id: number): Promise<Student> {
+  const response = await fetch(`${API_BASE_URL}/students/${id}/`);
+  const data = await parseJsonOrThrow<StudentResponse>(response);
+  return mapStudent(data);
+}
+
+export async function createStudent(input: StudentInput): Promise<Student> {
+  const response = await fetch(`${API_BASE_URL}/students/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      student_id: input.studentId,
+      name: input.name,
+      department: input.department,
+    }),
   });
+  const data = await parseJsonOrThrow<StudentResponse>(response);
+  return mapStudent(data);
+}
+
+export async function deleteStudent(id: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/students/${id}/`, {
+    method: "DELETE",
+  });
+  await ensureOkOrThrow(response);
 }

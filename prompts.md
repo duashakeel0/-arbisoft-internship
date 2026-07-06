@@ -173,3 +173,25 @@ Help me confirm DRF's ModelViewSet already returns the correct status codes (201
 
 Set up pytest-django and generate unit tests for both the Student and AttendanceRecord API endpoints, covering success cases, validation failures, and not-found cases. Review each generated test and run them to confirm they actually pass before accepting them.
 
+### Week 2 Day 5 Prompts
+
+### Prompt 1
+
+Explain what CORS actually is and why the browser blocks the frontend's requests without it, then help me configure django-cors-headers so only the Vite dev server's origin is allowed.
+
+### Prompt 2
+
+Help me replace the frontend's mock API layer and mock data with real fetch calls to the Django CRUD API, including mapping the backend's snake_case response shape to the frontend's camelCase types.
+
+### Prompt 3
+
+The AttendanceContext I built in week 1 was a stand-in for a real backend - now that one exists, help me remove it and make React Query the single source of truth for attendance records instead.
+
+### Prompt 4
+
+Help me redesign the Mark Attendance page so the student is selected from a real dropdown (not free-text name/ID fields) and wire create, update, and delete against the real API, including a records list with edit/delete actions.
+
+### Prompt 5
+
+Help me manually verify the full CRUD flow end-to-end with both servers running - create, update, and delete an attendance record through the UI and confirm each change actually hit the database, not just the UI - and also verify the loading and error states are driven by real network behavior by stopping the backend and reloading.
+

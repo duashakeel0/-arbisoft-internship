@@ -38,14 +38,27 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'drf_spectacular',
+    'corsheaders',
     'core',
     'playground',
     'students',
     'attendance',
 ]
 
+REST_FRAMEWORK = {
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'CampusHub API',
+    'DESCRIPTION': 'Students & Attendance CRUD API',
+    'VERSION': '1.0.0',
+}
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -53,6 +66,21 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'playground.middleware.RequestLoggingMiddleware',
+]
+
+# CORS (django-cors-headers)
+# https://github.com/adamchainz/django-cors-headers
+#
+# Browsers block JS running on one origin (the Vite dev server) from
+# reading responses from a different origin (this API) unless the
+# server explicitly opts in via Access-Control-Allow-Origin. This is
+# the browser's own same-origin policy, not something the API can
+# bypass by "just working" - it's a deliberate security boundary, so
+# we only allow the exact origins the frontend actually runs on
+# instead of allowing every origin.
+CORS_ALLOWED_ORIGINS = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
 ]
 
 ROOT_URLCONF = 'config.urls'

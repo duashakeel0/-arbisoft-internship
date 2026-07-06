@@ -1,72 +1,103 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { screen, fireEvent, waitFor } from "@testing-library/react";
 import toast from "react-hot-toast";
 import MarkAttendance from "../pages/MarkAttendance";
-import { markAttendanceApi } from "../api/attendance";
-import { AttendanceProvider } from "../context/AttendanceContext";
+import { fetchStudents } from "../api/students";
+import {
+  createAttendanceRecord,
+  deleteAttendanceRecord,
+  fetchAttendanceRecord,
+  fetchAttendanceRecords,
+} from "../api/attendance";
+import { renderWithQueryClient } from "./testUtils";
 
 vi.mock("react-hot-toast", () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
 
-vi.mock("../api/attendance", () => ({
-  markAttendanceApi: vi.fn(),
+vi.mock("../api/students", () => ({
+  fetchStudents: vi.fn(),
 }));
 
-function renderMarkAttendance() {
-  return render(
-    <AttendanceProvider>
-      <MarkAttendance />
-    </AttendanceProvider>,
-  );
-}
+vi.mock("../api/attendance", () => ({
+  fetchAttendanceRecords: vi.fn(),
+  fetchAttendanceRecord: vi.fn(),
+  createAttendanceRecord: vi.fn(),
+  updateAttendanceRecord: vi.fn(),
+  deleteAttendanceRecord: vi.fn(),
+}));
 
-function fillValidForm() {
-  fireEvent.change(screen.getByLabelText(/student name/i), {
-    target: { value: "Ali Khan" },
-  });
-  fireEvent.change(screen.getByLabelText(/student id/i), {
-    target: { value: "S123" },
-  });
-  fireEvent.change(screen.getByLabelText(/date/i), {
-    target: { value: "2026-07-02" },
-  });
-  fireEvent.change(screen.getByLabelText(/status/i), {
-    target: { value: "Present" },
-  });
+const mockStudents = [
+  {
+    id: 1,
+    studentId: "S101",
+    name: "Ali Khan",
+    department: "Computer Science",
+  },
+  {
+    id: 2,
+    studentId: "S102",
+    name: "Sara Ahmed",
+    department: "Software Engineering",
+  },
+];
+
+function renderPage() {
+  return renderWithQueryClient(<MarkAttendance />);
 }
 
 describe("MarkAttendance", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(fetchStudents).mockResolvedValue(mockStudents);
+    vi.mocked(fetchAttendanceRecords).mockResolvedValue([]);
   });
 
-  test("shows validation errors when submitting an empty form", async () => {
-    renderMarkAttendance();
+  test("shows validation errors when submitting without a student or status", async () => {
+    renderPage();
+
+    await screen.findByLabelText(/student/i);
 
     fireEvent.click(screen.getByRole("button", { name: /mark attendance/i }));
 
     expect(
-      await screen.findByText("Student Name is required"),
+      await screen.findByText("Please select a student"),
     ).toBeInTheDocument();
-
-    expect(
-      await screen.findByText("Student ID is required"),
-    ).toBeInTheDocument();
-
-    expect(await screen.findByText("Date is required")).toBeInTheDocument();
-
     expect(
       await screen.findByText("Please select a status"),
     ).toBeInTheDocument();
   });
 
-  test("shows a success toast and resets the form after a successful submission", async () => {
-    vi.mocked(markAttendanceApi).mockResolvedValueOnce(undefined);
+  test("creates an attendance record and shows a success toast", async () => {
+    vi.mocked(createAttendanceRecord).mockResolvedValue({
+      id: 1,
+      student: 1,
+      date: "2026-07-06",
+      status: "Present",
+      markedAt: "2026-07-06T00:00:00Z",
+    });
 
-    renderMarkAttendance();
-    fillValidForm();
+    renderPage();
+
+    await screen.findByLabelText(/student/i);
+
+    fireEvent.change(screen.getByLabelText(/student/i), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByLabelText(/date/i), {
+      target: { value: "2026-07-06" },
+    });
+    fireEvent.change(screen.getByLabelText(/status/i), {
+      target: { value: "Present" },
+    });
 
     fireEvent.click(screen.getByRole("button", { name: /mark attendance/i }));
+
+    await waitFor(() => {
+      expect(createAttendanceRecord).toHaveBeenCalledWith(
+        { student: 1, date: "2026-07-06", status: "Present" },
+        expect.anything(),
+      );
+    });
 
     await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith(
@@ -75,20 +106,74 @@ describe("MarkAttendance", () => {
     });
   });
 
-  test("shows an error toast when the API call fails", async () => {
-    vi.mocked(markAttendanceApi).mockRejectedValueOnce(
-      new Error("Network error. Please try again."),
+  test("shows an error toast when creation fails", async () => {
+    vi.mocked(createAttendanceRecord).mockRejectedValue(
+      new Error(
+        "An attendance record already exists for this student on this date.",
+      ),
     );
 
-    renderMarkAttendance();
-    fillValidForm();
+    renderPage();
+
+    await screen.findByLabelText(/student/i);
+
+    fireEvent.change(screen.getByLabelText(/student/i), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByLabelText(/date/i), {
+      target: { value: "2026-07-06" },
+    });
+    fireEvent.change(screen.getByLabelText(/status/i), {
+      target: { value: "Present" },
+    });
 
     fireEvent.click(screen.getByRole("button", { name: /mark attendance/i }));
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith(
-        "Network error. Please try again.",
+        "An attendance record already exists for this student on this date.",
       );
     });
+  });
+
+  test("lists existing attendance records and allows deleting one", async () => {
+    vi.mocked(fetchAttendanceRecords).mockResolvedValue([
+      { id: 5, student: 1, date: "2026-07-06", status: "Present", markedAt: "" },
+    ]);
+    vi.mocked(deleteAttendanceRecord).mockResolvedValue(undefined);
+
+    renderPage();
+
+    expect(await screen.findByRole("cell", { name: "S101 - Ali Khan" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /delete/i }));
+
+    await waitFor(() => {
+      expect(deleteAttendanceRecord).toHaveBeenCalledWith(5, expect.anything());
+    });
+  });
+
+  test("editing a record fetches its detail and switches to update mode", async () => {
+    vi.mocked(fetchAttendanceRecords).mockResolvedValue([
+      { id: 5, student: 1, date: "2026-07-06", status: "Present", markedAt: "" },
+    ]);
+    vi.mocked(fetchAttendanceRecord).mockResolvedValue({
+      id: 5,
+      student: 1,
+      date: "2026-07-06",
+      status: "Present",
+      markedAt: "",
+    });
+
+    renderPage();
+
+    await screen.findByRole("cell", { name: "S101 - Ali Khan" });
+
+    fireEvent.click(screen.getByRole("button", { name: /edit/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: /update attendance/i }),
+    ).toBeInTheDocument();
+    expect(fetchAttendanceRecord).toHaveBeenCalledWith(5);
   });
 });

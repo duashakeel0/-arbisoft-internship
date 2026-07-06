@@ -1,40 +1,36 @@
 import { renderHook } from "@testing-library/react";
 
 import { useAttendanceStats } from "../hooks/useAttendanceStats";
-import type { AttendanceRecord } from "../context/attendance-context";
+import type { AttendanceRecord } from "../types/attendance";
 
 const records: AttendanceRecord[] = [
   {
-    id: "1",
-    markedAt: "",
-    studentName: "Ali",
-    studentId: "S1",
+    id: 1,
+    student: 101,
     date: "2026-01-01",
     status: "Present",
+    markedAt: "",
   },
   {
-    id: "2",
-    markedAt: "",
-    studentName: "Sara",
-    studentId: "S2",
+    id: 2,
+    student: 102,
     date: "2026-01-01",
     status: "Absent",
+    markedAt: "",
   },
   {
-    id: "3",
-    markedAt: "",
-    studentName: "Bilal",
-    studentId: "S3",
+    id: 3,
+    student: 103,
     date: "2026-01-01",
     status: "Late",
+    markedAt: "",
   },
   {
-    id: "4",
-    markedAt: "",
-    studentName: "Ayesha",
-    studentId: "S4",
+    id: 4,
+    student: 104,
     date: "2026-01-01",
     status: "Present",
+    markedAt: "",
   },
 ];
 
