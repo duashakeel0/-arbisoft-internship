@@ -4,3 +4,9 @@ export interface Student {
   name: string;
   department: string;
 }
+
+export interface StudentInput {
+  studentId: string;
+  name: string;
+  department: string;
+}

@@ -1,4 +1,4 @@
-import type { Student } from "../types/student";
+import type { Student, StudentInput } from "../types/student";
 import { API_BASE_URL, parseJsonOrThrow } from "./client";
 
 // Shape DRF's StudentSerializer actually returns - snake_case, matching
@@ -27,6 +27,20 @@ export async function fetchStudents(): Promise<Student[]> {
 
 export async function fetchStudent(id: number): Promise<Student> {
   const response = await fetch(`${API_BASE_URL}/students/${id}/`);
+  const data = await parseJsonOrThrow<StudentResponse>(response);
+  return mapStudent(data);
+}
+
+export async function createStudent(input: StudentInput): Promise<Student> {
+  const response = await fetch(`${API_BASE_URL}/students/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      student_id: input.studentId,
+      name: input.name,
+      department: input.department,
+    }),
+  });
   const data = await parseJsonOrThrow<StudentResponse>(response);
   return mapStudent(data);
 }
