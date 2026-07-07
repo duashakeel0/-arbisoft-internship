@@ -108,3 +108,17 @@ Set up TanStack Query and wire the Students page's student list through useQuery
 ### Prompt 5
 
 Generate unit tests for the useAttendanceStats hook, the AttendanceContext state updates, and the api/students.ts stub.
+
+### Week 2 Day 1 Prompts
+
+### Prompt 1
+
+Help me set up a Python virtual environment and scaffold a Django project inside a backend/ folder, with at least one app created via startapp.
+
+### Prompt 2
+
+Help me configure Ruff for the Django project and fix any lint errors it reports on the generated scaffold.
+
+### Prompt 3
+
+Help me verify the Django dev server runs correctly and generate a requirements.txt and .gitignore for the Python project.
