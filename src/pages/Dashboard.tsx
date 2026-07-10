@@ -1,18 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
-
 import "./Dashboard.css";
-import { fetchAttendanceRecords } from "../api/attendance";
+import { useAttendanceRecords } from "../hooks/useAttendanceRecords";
 import { useAttendanceStats } from "../hooks/useAttendanceStats";
 
 function Dashboard() {
-  const {
-    data: records,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["records"],
-    queryFn: fetchAttendanceRecords,
-  });
+  const { data: records, isLoading, isError } = useAttendanceRecords();
 
   const stats = useAttendanceStats(records ?? []);
 

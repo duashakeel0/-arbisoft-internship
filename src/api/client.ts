@@ -1,6 +1,15 @@
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api";
 
+// DRF's PageNumberPagination wraps list responses in this envelope
+// instead of returning a bare array.
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
 // DRF returns validation errors as { field: ["message"], ... } or
 // { non_field_errors: ["message"] }. Flatten that into one readable
 // string instead of surfacing a generic "Request failed" to the user.

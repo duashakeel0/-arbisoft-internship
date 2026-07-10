@@ -1,29 +1,15 @@
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import toast from "react-hot-toast";
 
 import "./Students.css";
-import { createStudent, deleteStudent, fetchStudents } from "../api/students";
-import { fetchAttendanceRecords } from "../api/attendance";
 import type { Student, StudentInput } from "../types/student";
+import { useStudents } from "../hooks/useStudents";
+import { useAttendanceRecords } from "../hooks/useAttendanceRecords";
+import { useStudentMutations } from "../hooks/useStudentMutations";
 
 function Students() {
-  const queryClient = useQueryClient();
-
-  const {
-    data: students,
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["students"],
-    queryFn: fetchStudents,
-  });
-
-  const { data: records } = useQuery({
-    queryKey: ["records"],
-    queryFn: fetchAttendanceRecords,
-  });
+  const studentsQuery = useStudents();
+  const recordsQuery = useAttendanceRecords();
 
   const {
     register,
@@ -32,35 +18,8 @@ function Students() {
     formState: { errors, isSubmitting },
   } = useForm<StudentInput>();
 
-  const createStudentMutation = useMutation({
-    mutationFn: createStudent,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["students"] });
-      toast.success("Student added!");
-      reset();
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to add student.",
-      );
-    },
-  });
-
-  const deleteStudentMutation = useMutation({
-    mutationFn: deleteStudent,
-    onSuccess: () => {
-      // Deleting a student cascades and deletes their attendance records
-      // too, so both lists need to refresh.
-      queryClient.invalidateQueries({ queryKey: ["students"] });
-      queryClient.invalidateQueries({ queryKey: ["records"] });
-      toast.success("Student removed.");
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to remove student.",
-      );
-    },
-  });
+  const { createStudentMutation, deleteStudentMutation } =
+    useStudentMutations(reset);
 
   const onAddStudent = (input: StudentInput) => {
     createStudentMutation.mutate(input);
@@ -82,12 +41,12 @@ function Students() {
   const attendanceCountByStudentId = useMemo(() => {
     const counts = new Map<number, number>();
 
-    for (const record of records ?? []) {
+    for (const record of recordsQuery.data ?? []) {
       counts.set(record.student, (counts.get(record.student) ?? 0) + 1);
     }
 
     return counts;
-  }, [records]);
+  }, [recordsQuery.data]);
 
   return (
     <div>
@@ -148,10 +107,19 @@ function Students() {
         </button>
       </form>
 
-      {isLoading && <p>Loading students...</p>}
-      {isError && <p className="error">Failed to load students.</p>}
+      {studentsQuery.isLoading && <p>Loading students...</p>}
+      {studentsQuery.isError && (
+        <p className="error">Failed to load students.</p>
+      )}
+      {studentsQuery.isFetching && !studentsQuery.isLoading && (
+        <p className="fetching-indicator">Refreshing students...</p>
+      )}
 
-      {students && (
+      {studentsQuery.data && studentsQuery.data.length === 0 && (
+        <p>No students yet.</p>
+      )}
+
+      {studentsQuery.data && studentsQuery.data.length > 0 && (
         <table className="students-table">
           <thead>
             <tr>
@@ -163,7 +131,7 @@ function Students() {
             </tr>
           </thead>
           <tbody>
-            {students?.map((student) => (
+            {studentsQuery.data.map((student) => (
               <tr key={student.id}>
                 <td>{student.studentId}</td>
                 <td>{student.name}</td>

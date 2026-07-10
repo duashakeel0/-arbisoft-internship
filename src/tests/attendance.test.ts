@@ -37,7 +37,12 @@ describe("attendance API", () => {
 
   test("fetchAttendanceRecords maps marked_at to markedAt", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      mockFetchResponse([backendRecord]),
+      mockFetchResponse({
+        count: 1,
+        next: null,
+        previous: null,
+        results: [backendRecord],
+      }),
     );
 
     const records = await fetchAttendanceRecords();
@@ -92,7 +97,7 @@ describe("attendance API", () => {
     ).rejects.toThrow("An attendance record already exists");
   });
 
-  test("updateAttendanceRecord sends a PUT request", async () => {
+  test("updateAttendanceRecord sends a PATCH request", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(mockFetchResponse(backendRecord));
@@ -105,7 +110,7 @@ describe("attendance API", () => {
 
     expect(fetchSpy).toHaveBeenCalledWith(
       expect.stringContaining("/records/1/"),
-      expect.objectContaining({ method: "PUT" }),
+      expect.objectContaining({ method: "PATCH" }),
     );
   });
 
