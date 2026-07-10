@@ -18,3 +18,13 @@ class StudentSerializer(serializers.ModelSerializer):
                 "student_id must contain only letters and numbers."
             )
         return value
+
+    def validate_name(self, value):
+        if not value.strip():
+            raise serializers.ValidationError("name cannot be blank.")
+        return value
+
+    def validate_department(self, value):
+        if not value.strip():
+            raise serializers.ValidationError("department cannot be blank.")
+        return value

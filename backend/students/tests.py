@@ -16,7 +16,7 @@ class TestStudentAPI:
         response = api_client.get("/api/students/")
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.json() == []
+        assert response.json()["results"] == []
 
     def test_create_student_returns_201(self, api_client):
         response = api_client.post(
