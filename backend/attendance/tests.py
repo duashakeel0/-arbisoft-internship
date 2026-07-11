@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 
 import pytest
+from django.contrib.auth.models import User
 from rest_framework import status
 from rest_framework.test import APIClient
 
@@ -10,8 +11,11 @@ from .models import AttendanceRecord
 
 
 @pytest.fixture
-def api_client():
-    return APIClient()
+def api_client(db):
+    client = APIClient()
+    user = User.objects.create_user(username="tester", password="a-strong-passw0rd")
+    client.force_authenticate(user=user)
+    return client
 
 
 @pytest.fixture

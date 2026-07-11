@@ -195,3 +195,21 @@ Help me redesign the Mark Attendance page so the student is selected from a real
 
 Help me manually verify the full CRUD flow end-to-end with both servers running - create, update, and delete an attendance record through the UI and confirm each change actually hit the database, not just the UI - and also verify the loading and error states are driven by real network behavior by stopping the backend and reloading.
 
+### Week 3 Day 1 Prompts
+
+### Prompt 1
+
+Explain the difference between session-based auth and JWTs - why a token-based approach fits a stateless API better than server-side sessions - then help me install and configure djangorestframework-simplejwt in the existing Django project.
+
+### Prompt 2
+
+Help me build /api/auth/register/, /api/auth/login/, and /api/auth/refresh/ endpoints using Django's built-in User model and create_user() so passwords are hashed automatically, and explain what's actually inside a JWT (header, payload, signature) and why the signature matters.
+
+### Prompt 3
+
+Help me set DRF's default authentication/permission classes so every existing Week 2 CRUD endpoint requires a valid JWT and returns 401 when it doesn't, while keeping register/login/refresh public.
+
+### Prompt 4
+
+Explain the difference between an access token and a refresh token and why both are needed, then help me generate pytest tests for register/login/refresh (including failure cases) and confirm the Week 2 endpoints now return 401 without a token and 200 with one - review each generated test and run them to confirm they actually pass.
+

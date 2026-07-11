@@ -29,6 +29,7 @@ admin.site.index_title = "Manage Students & Attendance"
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('playground/', include('playground.urls')),
+    path('api/', include('accounts.urls')),
     path('api/', include('students.urls')),
     path('api/', include('attendance.urls')),
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
