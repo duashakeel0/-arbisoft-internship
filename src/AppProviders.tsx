@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { Toaster } from "react-hot-toast";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+import { AuthProvider } from "./context/AuthContext";
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -14,8 +16,10 @@ const queryClient = new QueryClient({
 export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <Toaster position="top-right" />
-      {children}
+      <AuthProvider>
+        <Toaster position="top-right" />
+        {children}
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

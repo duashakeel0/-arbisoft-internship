@@ -1,6 +1,6 @@
 import type { AttendanceRecord, AttendanceRecordInput } from "../types/attendance";
 import type { PaginatedResponse } from "./client";
-import { API_BASE_URL, ensureOkOrThrow, parseJsonOrThrow } from "./client";
+import { API_BASE_URL, apiFetch, ensureOkOrThrow, parseJsonOrThrow } from "./client";
 import type { AttendanceRecordResponse } from "../utils/attendanceMapper";
 import { mapRecord } from "../utils/attendanceMapper";
 
@@ -8,7 +8,7 @@ const RECORDS_ENDPOINT = `${API_BASE_URL}/records/`;
 
 /** Fetches all attendance records. */
 export async function fetchAttendanceRecords(): Promise<AttendanceRecord[]> {
-  const response = await fetch(RECORDS_ENDPOINT);
+  const response = await apiFetch(RECORDS_ENDPOINT);
   const data =
     await parseJsonOrThrow<PaginatedResponse<AttendanceRecordResponse>>(
       response,
@@ -20,7 +20,7 @@ export async function fetchAttendanceRecords(): Promise<AttendanceRecord[]> {
 export async function fetchAttendanceRecord(
   id: number,
 ): Promise<AttendanceRecord> {
-  const response = await fetch(`${RECORDS_ENDPOINT}${id}/`);
+  const response = await apiFetch(`${RECORDS_ENDPOINT}${id}/`);
   const data = await parseJsonOrThrow<AttendanceRecordResponse>(response);
   return mapRecord(data);
 }
@@ -29,7 +29,7 @@ export async function fetchAttendanceRecord(
 export async function createAttendanceRecord(
   input: AttendanceRecordInput,
 ): Promise<AttendanceRecord> {
-  const response = await fetch(RECORDS_ENDPOINT, {
+  const response = await apiFetch(RECORDS_ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -43,7 +43,7 @@ export async function updateAttendanceRecord(
   id: number,
   input: AttendanceRecordInput,
 ): Promise<AttendanceRecord> {
-  const response = await fetch(`${RECORDS_ENDPOINT}${id}/`, {
+  const response = await apiFetch(`${RECORDS_ENDPOINT}${id}/`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -54,7 +54,7 @@ export async function updateAttendanceRecord(
 
 /** Deletes an attendance record by id. */
 export async function deleteAttendanceRecord(id: number): Promise<void> {
-  const response = await fetch(`${RECORDS_ENDPOINT}${id}/`, {
+  const response = await apiFetch(`${RECORDS_ENDPOINT}${id}/`, {
     method: "DELETE",
   });
   await ensureOkOrThrow(response);

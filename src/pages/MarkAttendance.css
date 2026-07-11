@@ -46,6 +46,16 @@
   border-color: #2563eb;
 }
 
+.static-field {
+  padding: 12px;
+
+  background: #f3f4f6;
+
+  border-radius: 8px;
+
+  font-size: 15px;
+}
+
 .error {
   color: red;
 

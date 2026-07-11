@@ -3,13 +3,21 @@ import { Routes, Route } from "react-router-dom";
 import Dashboard from "../pages/Dashboard";
 import Students from "../pages/Students";
 import MarkAttendance from "../pages/MarkAttendance";
+import Login from "../pages/Login";
+import Register from "../pages/Register";
+import ProtectedRoute from "./ProtectedRoute";
 
 function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Dashboard />} />
-      <Route path="/students" element={<Students />} />
-      <Route path="/attendance" element={<MarkAttendance />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/" element={<Dashboard />} />
+        <Route path="/students" element={<Students />} />
+        <Route path="/attendance" element={<MarkAttendance />} />
+      </Route>
     </Routes>
   );
 }

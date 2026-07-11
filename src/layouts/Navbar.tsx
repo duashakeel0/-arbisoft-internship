@@ -1,8 +1,17 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { navLinks } from "../constants/navLinks";
+import { useAuth } from "../context/useAuth";
 import "./Navbar.css";
 
 function Navbar() {
+  const { isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login");
+  };
+
   return (
     <header className="navbar">
       <div className="logo">
@@ -16,6 +25,19 @@ function Navbar() {
           </NavLink>
         ))}
       </nav>
+
+      <div className="auth-actions">
+        {isAuthenticated ? (
+          <button type="button" onClick={handleLogout}>
+            Logout
+          </button>
+        ) : (
+          <>
+            <NavLink to="/login">Login</NavLink>
+            <NavLink to="/register">Register</NavLink>
+          </>
+        )}
+      </div>
     </header>
   );
 }

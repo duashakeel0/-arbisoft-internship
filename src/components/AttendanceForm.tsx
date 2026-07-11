@@ -72,6 +72,8 @@ function AttendanceForm({
     void handleSubmit(submitAttendance)(event);
   };
 
+  const selectedStudent = students.find((student) => student.id === studentId);
+
   return (
     <div className="form-card">
       <h1>{isEditing ? "Update Attendance" : "Mark Attendance"}</h1>
@@ -80,22 +82,33 @@ function AttendanceForm({
         <div className="form-group">
           <label htmlFor="student">Student</label>
 
-          <select
-            id="student"
-            value={studentId}
-            onChange={(event) => {
-              const value = event.target.value;
-              setStudentId(value ? Number(value) : "");
-              if (value) setStudentError("");
-            }}
-          >
-            <option value="">Select Student</option>
-            {students.map((student) => (
-              <option key={student.id} value={student.id}>
-                {student.studentId} - {student.name}
-              </option>
-            ))}
-          </select>
+          {isEditing ? (
+            // Editing changes an existing record, not who it belongs to -
+            // reassigning the student would effectively delete one
+            // student's attendance and create another's.
+            <p className="static-field">
+              {selectedStudent
+                ? `${selectedStudent.studentId} - ${selectedStudent.name}`
+                : ""}
+            </p>
+          ) : (
+            <select
+              id="student"
+              value={studentId}
+              onChange={(event) => {
+                const value = event.target.value;
+                setStudentId(value ? Number(value) : "");
+                if (value) setStudentError("");
+              }}
+            >
+              <option value="">Select Student</option>
+              {students.map((student) => (
+                <option key={student.id} value={student.id}>
+                  {student.studentId} - {student.name}
+                </option>
+              ))}
+            </select>
+          )}
 
           {studentError && <p className="error">{studentError}</p>}
         </div>
