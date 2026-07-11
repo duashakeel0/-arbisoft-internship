@@ -12,10 +12,23 @@ from .models import AttendanceRecord
 
 @pytest.fixture
 def api_client(db):
+    # Admin by default - these tests exercise baseline CRUD, which is
+    # only fully available to admins now. See TestAttendanceRBAC for
+    # the regular-user (non-admin) behavior.
     client = APIClient()
-    user = User.objects.create_user(username="tester", password="a-strong-passw0rd")
+    user = User.objects.create_user(
+        username="tester", password="a-strong-passw0rd", is_staff=True
+    )
     client.force_authenticate(user=user)
     return client
+
+
+@pytest.fixture
+def regular_client(db):
+    client = APIClient()
+    user = User.objects.create_user(username="regular", password="a-strong-passw0rd")
+    client.force_authenticate(user=user)
+    return client, user
 
 
 @pytest.fixture
@@ -135,3 +148,92 @@ class TestAttendanceRecordAPI:
 
         assert response.status_code == status.HTTP_204_NO_CONTENT
         assert not AttendanceRecord.objects.filter(id=record.id).exists()
+
+
+@pytest.mark.django_db
+class TestAttendanceRBAC:
+    def test_non_admin_cannot_create_record_returns_403(self, regular_client, student):
+        client, _ = regular_client
+
+        response = client.post(
+            "/api/records/",
+            {"student": student.id, "date": "2026-07-06", "status": "Present"},
+        )
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_non_admin_cannot_delete_own_record_returns_403(
+        self, regular_client, student
+    ):
+        client, user = regular_client
+        student.user = user
+        student.save()
+        record = AttendanceRecord.objects.create(
+            student=student, date="2026-07-06", status="Present"
+        )
+
+        response = client.delete(f"/api/records/{record.id}/")
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert AttendanceRecord.objects.filter(id=record.id).exists()
+
+    def test_non_admin_only_sees_own_records(self, regular_client, student):
+        client, user = regular_client
+        own_student = Student.objects.create(
+            student_id="OWN1", name="Owner", department="CS", user=user
+        )
+        AttendanceRecord.objects.create(
+            student=own_student, date="2026-07-06", status="Present"
+        )
+        AttendanceRecord.objects.create(
+            student=student, date="2026-07-06", status="Absent"
+        )
+
+        response = client.get("/api/records/")
+
+        assert response.status_code == status.HTTP_200_OK
+        results = response.json()["results"]
+        assert len(results) == 1
+        assert results[0]["student"] == own_student.id
+
+    def test_non_admin_cannot_retrieve_others_record_returns_404(
+        self, regular_client, student
+    ):
+        client, _ = regular_client
+        record = AttendanceRecord.objects.create(
+            student=student, date="2026-07-06", status="Present"
+        )
+
+        response = client.get(f"/api/records/{record.id}/")
+
+        assert response.status_code == status.HTTP_404_NOT_FOUND
+
+    def test_non_admin_can_update_own_record(self, regular_client, student):
+        client, user = regular_client
+        student.user = user
+        student.save()
+        record = AttendanceRecord.objects.create(
+            student=student, date="2026-07-06", status="Present"
+        )
+
+        response = client.patch(f"/api/records/{record.id}/", {"status": "Late"})
+
+        assert response.status_code == status.HTTP_200_OK
+        record.refresh_from_db()
+        assert record.status == "Late"
+
+    def test_admin_sees_all_records(self, api_client, student):
+        AttendanceRecord.objects.create(
+            student=student, date="2026-07-06", status="Present"
+        )
+        other_student = Student.objects.create(
+            student_id="S306", name="Other", department="CS"
+        )
+        AttendanceRecord.objects.create(
+            student=other_student, date="2026-07-06", status="Absent"
+        )
+
+        response = api_client.get("/api/records/")
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.json()["count"] == 2
