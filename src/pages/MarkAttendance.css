@@ -75,3 +75,58 @@
 .submit-btn:hover {
   background: #1d4ed8;
 }
+
+.submit-btn:disabled {
+  opacity: 0.6;
+}
+
+.cancel-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  background: white;
+  color: #333;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+.records-section {
+  margin-top: 30px;
+  max-width: 700px;
+}
+
+.records-table {
+  width: 100%;
+  margin-top: 20px;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+}
+
+.records-table th,
+.records-table td {
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+}
+
+.records-table th {
+  background: #f3f4f6;
+  font-weight: 600;
+}
+
+.records-table button {
+  margin-right: 8px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  background: white;
+  cursor: pointer;
+}
+
+.records-table button:hover {
+  background: #f3f4f6;
+}

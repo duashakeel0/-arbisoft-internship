@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
-import type { AttendanceRecord } from "../context/attendance-context";
+import { ATTENDANCE_STATUS } from "../types/attendance";
+import type { AttendanceRecord } from "../types/attendance";
 
 export interface AttendanceStats {
   total: number;
@@ -16,12 +17,22 @@ export function useAttendanceStats(
   records: AttendanceRecord[],
 ): AttendanceStats {
   return useMemo(() => {
-    return records.reduce<AttendanceStats>(
+    return (records ?? []).reduce<AttendanceStats>(
       (stats, record) => {
         stats.total += 1;
-        if (record.status === "Present") stats.present += 1;
-        else if (record.status === "Absent") stats.absent += 1;
-        else if (record.status === "Late") stats.late += 1;
+
+        switch (record.status) {
+          case ATTENDANCE_STATUS.PRESENT:
+            stats.present += 1;
+            break;
+          case ATTENDANCE_STATUS.ABSENT:
+            stats.absent += 1;
+            break;
+          case ATTENDANCE_STATUS.LATE:
+            stats.late += 1;
+            break;
+        }
+
         return stats;
       },
       { total: 0, present: 0, absent: 0, late: 0 },

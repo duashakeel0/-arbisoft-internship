@@ -1,130 +1,130 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
-import { useForm } from "react-hook-form";
-import toast from "react-hot-toast";
 import "./MarkAttendance.css";
 
-import type { AttendanceForm } from "../types/attendance";
-import { markAttendanceApi } from "../api/attendance";
-import { useAttendanceContext } from "../hooks/useAttendanceContext";
-
-type RegisteredFields = Omit<AttendanceForm, "status">;
+import type { AttendanceRecordInput } from "../types/attendance";
+import AttendanceForm from "../components/AttendanceForm";
+import { useStudents } from "../hooks/useStudents";
+import {
+  useAttendanceRecord,
+  useAttendanceRecords,
+} from "../hooks/useAttendanceRecords";
+import { useCreateAttendanceRecord } from "../hooks/useCreateAttendanceRecord";
+import { useUpdateAttendanceRecord } from "../hooks/useUpdateAttendanceRecord";
+import { useDeleteAttendanceRecord } from "../hooks/useDeleteAttendanceRecord";
 
 function MarkAttendance() {
-  // Controlled input: managed with useState + value/onChange instead of
-  // react-hook-form's register, alongside the uncontrolled fields below.
-  const [status, setStatus] = useState("");
-  const [statusError, setStatusError] = useState("");
+  const [editingRecordId, setEditingRecordId] = useState<number | null>(null);
+  const [formResetToken, setFormResetToken] = useState(0);
 
-  const { addRecord } = useAttendanceContext();
+  const studentsQuery = useStudents();
+  const recordsQuery = useAttendanceRecords();
+  const editingRecordQuery = useAttendanceRecord(editingRecordId);
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors, isSubmitting },
-  } = useForm<RegisteredFields>();
+  const createMutation = useCreateAttendanceRecord();
+  const updateMutation = useUpdateAttendanceRecord();
+  const deleteMutation = useDeleteAttendanceRecord();
 
-  const submitAttendance = async (formValues: RegisteredFields) => {
-    if (!status) return;
+  const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
-    const data: AttendanceForm = { ...formValues, status };
+  const onFormReset = () => {
+    setEditingRecordId(null);
+    setFormResetToken((token) => token + 1);
+  };
 
-    try {
-      await markAttendanceApi(data);
-      addRecord(data);
-      toast.success("Attendance marked successfully!");
-      reset();
-      setStatus("");
-    } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Failed to mark attendance.",
+  const handleSubmit = (input: AttendanceRecordInput) => {
+    if (editingRecordId) {
+      updateMutation.mutate(
+        { id: editingRecordId, input },
+        { onSuccess: onFormReset },
       );
+    } else {
+      createMutation.mutate(input, { onSuccess: onFormReset });
     }
   };
 
-  const onFormSubmit = (event: FormEvent<HTMLFormElement>) => {
-    setStatusError(status ? "" : "Please select a status");
-    void handleSubmit(submitAttendance)(event);
-  };
+  const studentsById = new Map(
+    (studentsQuery.data ?? []).map((student) => [student.id, student]),
+  );
 
   return (
-    <div className="form-card">
-      <h1>Mark Attendance</h1>
+    <div>
+      {studentsQuery.isLoading && <p>Loading students...</p>}
+      {studentsQuery.isError && (
+        <p className="error">Failed to load students. Is the backend running?</p>
+      )}
 
-      <form onSubmit={onFormSubmit}>
-        <div className="form-group">
-          <label htmlFor="studentName">Student Name</label>
+      {studentsQuery.data && (
+        <AttendanceForm
+          key={editingRecordId ?? `new-${formResetToken}`}
+          students={studentsQuery.data}
+          isEditing={editingRecordId !== null}
+          editingRecord={editingRecordQuery.data ?? null}
+          isSubmitting={isSubmitting}
+          onSubmit={handleSubmit}
+          onCancelEdit={() => setEditingRecordId(null)}
+        />
+      )}
 
-          <input
-            id="studentName"
-            {...register("studentName", {
-              required: "Student Name is required",
-            })}
-          />
+      <div className="records-section">
+        <h2>Attendance Records</h2>
 
-          {errors.studentName && (
-            <p className="error">{errors.studentName.message}</p>
-          )}
-        </div>
+        {recordsQuery.isLoading && <p>Loading records...</p>}
+        {recordsQuery.isError && (
+          <p className="error">Failed to load attendance records.</p>
+        )}
+        {recordsQuery.isFetching && !recordsQuery.isLoading && (
+          <p className="fetching-indicator">Refreshing records...</p>
+        )}
 
-        <div className="form-group">
-          <label htmlFor="studentId">Student ID</label>
+        {recordsQuery.data && recordsQuery.data.length === 0 && (
+          <p>No attendance records yet.</p>
+        )}
 
-          <input
-            id="studentId"
-            {...register("studentId", {
-              required: "Student ID is required",
-              pattern: {
-                value: /^[A-Za-z0-9]+$/,
-                message: "Student ID must be alphanumeric",
-              },
-            })}
-          />
+        {recordsQuery.data && recordsQuery.data.length > 0 && (
+          <table className="records-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recordsQuery.data.map((record) => {
+                const student = studentsById.get(record.student);
 
-          {errors.studentId && (
-            <p className="error">{errors.studentId.message}</p>
-          )}
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="date">Date</label>
-
-          <input
-            id="date"
-            type="date"
-            {...register("date", {
-              required: "Date is required",
-            })}
-          />
-
-          {errors.date && <p className="error">{errors.date.message}</p>}
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="status">Status</label>
-
-          <select
-            id="status"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value);
-              if (event.target.value) setStatusError("");
-            }}
-          >
-            <option value="">Select Status</option>
-            <option value="Present">Present</option>
-            <option value="Absent">Absent</option>
-            <option value="Late">Late</option>
-          </select>
-
-          {statusError && <p className="error">{statusError}</p>}
-        </div>
-
-        <button className="submit-btn" type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Submitting..." : "Mark Attendance"}
-        </button>
-      </form>
+                return (
+                  <tr key={record.id}>
+                    <td>
+                      {student
+                        ? `${student.studentId} - ${student.name}`
+                        : record.student}
+                    </td>
+                    <td>{record.date}</td>
+                    <td>{record.status}</td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() => setEditingRecordId(record.id)}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deleteMutation.isPending}
+                        onClick={() => deleteMutation.mutate(record.id)}
+                      >
+                        Delete
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
     </div>
   );
 }

@@ -1,15 +1,45 @@
-import type { Student } from "../types/student";
+import type { Student, StudentInput } from "../types/student";
+import type { PaginatedResponse } from "./client";
+import { API_BASE_URL, ensureOkOrThrow, parseJsonOrThrow } from "./client";
+import type { StudentResponse } from "../utils/studentMapper";
+import { mapStudent } from "../utils/studentMapper";
 
-const mockStudents: Student[] = [
-  { id: "S101", name: "Ali Khan", department: "Computer Science" },
-  { id: "S102", name: "Sara Ahmed", department: "Software Engineering" },
-  { id: "S103", name: "Bilal Hussain", department: "Computer Science" },
-  { id: "S104", name: "Ayesha Tariq", department: "Data Science" },
-  { id: "S105", name: "Hamza Malik", department: "Software Engineering" },
-];
+const STUDENTS_ENDPOINT = `${API_BASE_URL}/students/`;
 
-export function fetchStudents(): Promise<Student[]> {
-  return new Promise((resolve) => {
-    setTimeout(() => resolve(mockStudents), 500);
+/** Fetches all students. */
+export async function fetchStudents(): Promise<Student[]> {
+  const response = await fetch(STUDENTS_ENDPOINT);
+  const data =
+    await parseJsonOrThrow<PaginatedResponse<StudentResponse>>(response);
+  return data.results.map(mapStudent);
+}
+
+/** Fetches a single student by id. */
+export async function fetchStudent(id: number): Promise<Student> {
+  const response = await fetch(`${STUDENTS_ENDPOINT}${id}/`);
+  const data = await parseJsonOrThrow<StudentResponse>(response);
+  return mapStudent(data);
+}
+
+/** Creates a new student. */
+export async function createStudent(input: StudentInput): Promise<Student> {
+  const response = await fetch(STUDENTS_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      student_id: input.studentId,
+      name: input.name,
+      department: input.department,
+    }),
   });
+  const data = await parseJsonOrThrow<StudentResponse>(response);
+  return mapStudent(data);
+}
+
+/** Deletes a student by id. */
+export async function deleteStudent(id: number): Promise<void> {
+  const response = await fetch(`${STUDENTS_ENDPOINT}${id}/`, {
+    method: "DELETE",
+  });
+  await ensureOkOrThrow(response);
 }

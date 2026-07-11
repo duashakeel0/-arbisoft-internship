@@ -1,5 +1,12 @@
 export interface Student {
-  id: string;
+  id: number;
+  studentId: string;
+  name: string;
+  department: string;
+}
+
+export interface StudentInput {
+  studentId: string;
   name: string;
   department: string;
 }

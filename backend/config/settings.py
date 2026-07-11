@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -20,12 +21,28 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-jm-m#d#mqrqr3)_i^&iij*)qi@lz$-hv3$dm(@yzq1m@ym&qm^'
+# Falls back to the dev-only key so `manage.py runserver` keeps working
+# with zero setup; production (Render) sets a real SECRET_KEY env var.
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-insecure-jm-m#d#mqrqr3)_i^&iij*)qi@lz$-hv3$dm(@yzq1m@ym&qm^',
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DJANGO_DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')
+    if host.strip()
+]
+
+if not DEBUG:
+    # Render provides its own hostname at runtime; picking it up
+    # automatically avoids having to hardcode the assigned subdomain.
+    render_host = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+    if render_host:
+        ALLOWED_HOSTS.append(render_host)
 
 
 # Application definition
@@ -38,14 +55,30 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'drf_spectacular',
+    'corsheaders',
     'core',
     'playground',
     'students',
     'attendance',
 ]
 
+REST_FRAMEWORK = {
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 50,
+}
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'CampusHub API',
+    'DESCRIPTION': 'Students & Attendance CRUD API',
+    'VERSION': '1.0.0',
+}
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -54,6 +87,28 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'playground.middleware.RequestLoggingMiddleware',
 ]
+
+# CORS (django-cors-headers)
+# https://github.com/adamchainz/django-cors-headers
+#
+# Browsers block JS running on one origin (the Vite dev server) from
+# reading responses from a different origin (this API) unless the
+# server explicitly opts in via Access-Control-Allow-Origin. This is
+# the browser's own same-origin policy, not something the API can
+# bypass by "just working" - it's a deliberate security boundary, so
+# we only allow the exact origins the frontend actually runs on
+# instead of allowing every origin.
+CORS_ALLOWED_ORIGINS = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+]
+
+# The deployed frontend (Vercel/Netlify) lives on its own domain, so it
+# has to be added here too - CORS_ALLOWED_ORIGINS above only covers the
+# local Vite dev server.
+_deployed_frontend_origin = os.environ.get('FRONTEND_ORIGIN')
+if _deployed_frontend_origin:
+    CORS_ALLOWED_ORIGINS.append(_deployed_frontend_origin)
 
 ROOT_URLCONF = 'config.urls'
 
@@ -124,3 +179,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
