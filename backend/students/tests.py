@@ -8,10 +8,23 @@ from .models import Student
 
 @pytest.fixture
 def api_client(db):
+    # Admin by default - these tests exercise baseline CRUD, which is
+    # only fully available to admins now. See TestStudentRBAC for the
+    # regular-user (non-admin) behavior.
     client = APIClient()
-    user = User.objects.create_user(username="tester", password="a-strong-passw0rd")
+    user = User.objects.create_user(
+        username="tester", password="a-strong-passw0rd", is_staff=True
+    )
     client.force_authenticate(user=user)
     return client
+
+
+@pytest.fixture
+def regular_client(db):
+    client = APIClient()
+    user = User.objects.create_user(username="regular", password="a-strong-passw0rd")
+    client.force_authenticate(user=user)
+    return client, user
 
 
 @pytest.mark.django_db
@@ -110,3 +123,63 @@ class TestStudentAPI:
 
         assert response.status_code == status.HTTP_204_NO_CONTENT
         assert not Student.objects.filter(id=student.id).exists()
+
+
+@pytest.mark.django_db
+class TestStudentRBAC:
+    def test_non_admin_cannot_create_student_returns_403(self, regular_client):
+        client, _ = regular_client
+
+        response = client.post(
+            "/api/students/",
+            {"student_id": "S301", "name": "New Student", "department": "CS"},
+        )
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+
+    def test_non_admin_cannot_delete_student_returns_403(self, regular_client):
+        client, _ = regular_client
+        student = Student.objects.create(
+            student_id="S302", name="Other", department="CS"
+        )
+
+        response = client.delete(f"/api/students/{student.id}/")
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN
+        assert Student.objects.filter(id=student.id).exists()
+
+    def test_non_admin_can_read_any_student(self, regular_client):
+        client, _ = regular_client
+        student = Student.objects.create(
+            student_id="S303", name="Other", department="CS"
+        )
+
+        response = client.get(f"/api/students/{student.id}/")
+
+        assert response.status_code == status.HTTP_200_OK
+
+    def test_non_admin_can_update_own_student(self, regular_client):
+        client, user = regular_client
+        student = Student.objects.create(
+            student_id="S304", name="Me", department="CS", user=user
+        )
+
+        response = client.patch(
+            f"/api/students/{student.id}/", {"department": "Data Science"}
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        student.refresh_from_db()
+        assert student.department == "Data Science"
+
+    def test_non_admin_cannot_update_others_student_returns_403(self, regular_client):
+        client, _ = regular_client
+        other_student = Student.objects.create(
+            student_id="S305", name="Other", department="CS"
+        )
+
+        response = client.patch(
+            f"/api/students/{other_student.id}/", {"department": "Data Science"}
+        )
+
+        assert response.status_code == status.HTTP_403_FORBIDDEN

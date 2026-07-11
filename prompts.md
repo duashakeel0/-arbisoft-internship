@@ -213,3 +213,21 @@ Help me set DRF's default authentication/permission classes so every existing We
 
 Explain the difference between an access token and a refresh token and why both are needed, then help me generate pytest tests for register/login/refresh (including failure cases) and confirm the Week 2 endpoints now return 401 without a token and 200 with one - review each generated test and run them to confirm they actually pass.
 
+### Week 3 Day 2 Prompts
+
+### Prompt 1
+
+Explain the difference between authentication and authorization, and how DRF permission classes fit into the request lifecycle, then help me link a Student to a Django User (nullable one-to-one) so a login can be tied to "their own" data.
+
+### Prompt 2
+
+Help me write a custom DRF permission class where admins (is_staff) can do anything, but a regular authenticated user can only read and update their own linked record - not create or delete anything - and apply it to both the Student and AttendanceRecord viewsets.
+
+### Prompt 3
+
+Explain why checking permissions at the view level isn't enough if the queryset itself isn't scoped, then help me filter AttendanceRecordViewSet.get_queryset() so a non-admin only ever sees attendance records belonging to their own student, not everyone's.
+
+### Prompt 4
+
+Help me generate pytest tests proving: a non-admin gets 403 trying to create or delete a record, a non-admin's list only contains their own records, retrieving someone else's record 404s instead of 403 (queryset scoping vs object permission), and a non-admin can update their own record - review each and run them to confirm they actually pass.
+
