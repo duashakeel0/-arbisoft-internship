@@ -26,8 +26,10 @@ function Register() {
     setIsSubmitting(true);
     try {
       await registerAccount(values.username, values.password);
-      toast.success("Account created!");
-      navigate("/");
+      toast.success(
+        "Registration submitted. An admin will review your account before you can log in.",
+      );
+      navigate("/login");
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Registration failed.",

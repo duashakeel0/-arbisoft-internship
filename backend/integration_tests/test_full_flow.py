@@ -22,13 +22,15 @@ def api_client():
 @pytest.mark.django_db
 class TestFullAuthCrudFlow:
     def test_register_login_create_read_delete(self, api_client):
-        # 1. Register - creates the account and returns tokens, but a
-        # freshly registered account is a regular (non-admin) user by
-        # design (Week 3 Day 2's RBAC), and only admins can create or
-        # delete students/attendance. Promoting this specific user to
-        # admin here is standing in for how a real deployment
-        # provisions its first admin - it's not bypassing the RBAC we
-        # built, it's the same code path an admin request would use.
+        # 1. Register - creates an inactive, non-admin account by
+        # design (self-registration alone grants nothing - an admin
+        # has to approve it, and separately decide whether it's staff).
+        # Only admins can create or delete students/attendance, and only
+        # active accounts can log in at all, so this step simulates an
+        # admin using the "Approve selected users" Django Admin action
+        # AND granting staff status - the same two fields a real admin
+        # would tick on the same user-edit screen, not a bypass of the
+        # RBAC/approval flow we built.
         register_response = api_client.post(
             "/api/auth/register/",
             {"username": "flowuser", "password": "a-strong-passw0rd"},
@@ -36,6 +38,8 @@ class TestFullAuthCrudFlow:
         assert register_response.status_code == status.HTTP_201_CREATED
 
         user = User.objects.get(username="flowuser")
+        assert user.is_active is False  # confirms registration alone isn't enough
+        user.is_active = True
         user.is_staff = True
         user.save()
 

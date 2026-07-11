@@ -13,6 +13,7 @@ vi.mock("react-hot-toast", () => ({
 vi.mock("../api/auth", () => ({
   login: vi.fn(),
   register: vi.fn(),
+  getMe: vi.fn().mockResolvedValue({ is_staff: false }),
 }));
 
 function renderLogin() {

@@ -1,0 +1,39 @@
+.approvals-table {
+  width: 100%;
+  max-width: 700px;
+  margin-top: 20px;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+}
+
+.approvals-table th,
+.approvals-table td {
+  text-align: left;
+  padding: 12px 16px;
+  border-bottom: 1px solid #eee;
+}
+
+.approvals-table th {
+  background: #f3f4f6;
+  font-weight: 600;
+}
+
+.approvals-table button {
+  padding: 6px 14px;
+  border-radius: 6px;
+  border: 1px solid #16a34a;
+  background: #16a34a;
+  color: white;
+  cursor: pointer;
+}
+
+.approvals-table button:hover {
+  background: #15803d;
+}
+
+.approvals-table button:disabled {
+  opacity: 0.6;
+}

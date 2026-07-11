@@ -21,7 +21,7 @@ function renderRegister() {
       <AuthProvider>
         <Routes>
           <Route path="/register" element={<Register />} />
-          <Route path="/" element={<div>Dashboard Page</div>} />
+          <Route path="/login" element={<div>Login Page</div>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>,
@@ -63,10 +63,9 @@ describe("Register", () => {
     ).toBeInTheDocument();
   });
 
-  test("registers and redirects to the dashboard on success", async () => {
+  test("submits registration and redirects to login with a pending-approval message", async () => {
     vi.mocked(authApi.register).mockResolvedValue({
-      access: "a1",
-      refresh: "r1",
+      detail: "Registration submitted. An admin will review your account before you can log in.",
     });
 
     renderRegister();
@@ -80,9 +79,11 @@ describe("Register", () => {
     fireEvent.click(screen.getByRole("button", { name: /register/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Dashboard Page")).toBeInTheDocument();
+      expect(screen.getByText("Login Page")).toBeInTheDocument();
     });
-    expect(toast.success).toHaveBeenCalledWith("Account created!");
+    expect(toast.success).toHaveBeenCalledWith(
+      "Registration submitted. An admin will review your account before you can log in.",
+    );
   });
 
   test("shows an error toast when the username is already taken", async () => {

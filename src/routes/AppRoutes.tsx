@@ -5,7 +5,9 @@ import Students from "../pages/Students";
 import MarkAttendance from "../pages/MarkAttendance";
 import Login from "../pages/Login";
 import Register from "../pages/Register";
+import Approvals from "../pages/Approvals";
 import ProtectedRoute from "./ProtectedRoute";
+import AdminRoute from "./AdminRoute";
 
 function AppRoutes() {
   return (
@@ -17,6 +19,10 @@ function AppRoutes() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/students" element={<Students />} />
         <Route path="/attendance" element={<MarkAttendance />} />
+      </Route>
+
+      <Route element={<AdminRoute />}>
+        <Route path="/admin/approvals" element={<Approvals />} />
       </Route>
     </Routes>
   );

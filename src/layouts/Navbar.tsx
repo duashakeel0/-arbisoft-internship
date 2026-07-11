@@ -4,7 +4,7 @@ import { useAuth } from "../context/useAuth";
 import "./Navbar.css";
 
 function Navbar() {
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -24,6 +24,7 @@ function Navbar() {
             {link.label}
           </NavLink>
         ))}
+        {isAdmin && <NavLink to="/admin/approvals">Approvals</NavLink>}
       </nav>
 
       <div className="auth-actions">

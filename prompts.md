@@ -267,3 +267,39 @@ Help me write a genuine integration test that goes through the real HTTP auth ha
 
 There's no CI in this repo yet - help me set up a GitHub Actions workflow that runs the backend's ruff+pytest and the frontend's eslint+tsc+vitest on every push and pull request, and explain why "tests pass locally" isn't the same guarantee as "tests pass in CI."
 
+### Registration Approval Prompts
+
+### Prompt 1
+
+For a university attendance system, self-registration shouldn't grant instant access - explain how Django's is_active field already blocks login for free via the default auth backend, then help me make registration create an inactive account instead of an active one, and stop returning tokens from an account that can't use them yet.
+
+### Prompt 2
+
+Help me add a custom Django Admin action that lets an admin bulk-approve pending users (set is_active=True) from the existing admin site, instead of building a separate approval UI - explain why reusing Django Admin here is the right scope instead of a new in-app page.
+
+### Prompt 3
+
+Update the Register page and AuthContext so registering no longer logs the user in or stores tokens - it should show a "pending admin approval" message and send them to the login page instead of the dashboard, then update every test that assumed registration returned tokens.
+
+### Prompt 4
+
+Help me write tests proving the whole approval gate actually works: an unapproved user's login attempt returns 401, and the same user can log in successfully once is_active is flipped to true - review each assertion and confirm it would fail if the is_active check were removed.
+
+### In-App Admin Portal Prompts
+
+### Prompt 1
+
+A JWT's payload doesn't carry is_staff by default - help me add a GET /api/auth/me/ endpoint so the frontend can ask "who am I, and am I an admin" after login, plus admin-only GET /api/auth/pending-users/ and POST /api/auth/pending-users/<id>/approve/ endpoints reusing DRF's built-in IsAdminUser permission.
+
+### Prompt 2
+
+Help me add isAdmin/isAdminLoading to AuthContext, fetched via /me whenever isAuthenticated becomes true (covers both fresh login and a page refresh with an existing token) - explain the loading-state edge case where an admin could get bounced off an admin-only page for a split second before the fetch resolves, and how to avoid it.
+
+### Prompt 3
+
+Build an AdminRoute (separate from the existing ProtectedRoute) that only admins can pass, a Pending Approvals page listing accounts awaiting approval with a per-row Approve button, and show the nav link only when isAdmin is true - regular authenticated users should see the rest of the portal but never this page or its link.
+
+### Prompt 4
+
+Help me write tests for AdminRoute (redirects non-admins, renders for admins) and the Approvals page (empty state, lists pending users, approve success/failure), and fix the existing Login/ProtectedRoute tests that now break because AuthContext calls the real /me endpoint whenever a token is present - review each assertion and confirm it would fail if the admin check were removed.
+
