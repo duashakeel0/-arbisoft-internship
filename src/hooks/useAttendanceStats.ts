@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { ATTENDANCE_STATUS } from "../types/attendance";
 import type { AttendanceRecord } from "../types/attendance";
 
 export interface AttendanceStats {
@@ -21,13 +22,13 @@ export function useAttendanceStats(
         stats.total += 1;
 
         switch (record.status) {
-          case "Present":
+          case ATTENDANCE_STATUS.PRESENT:
             stats.present += 1;
             break;
-          case "Absent":
+          case ATTENDANCE_STATUS.ABSENT:
             stats.absent += 1;
             break;
-          case "Late":
+          case ATTENDANCE_STATUS.LATE:
             stats.late += 1;
             break;
         }

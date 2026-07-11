@@ -8,7 +8,9 @@ import {
   useAttendanceRecord,
   useAttendanceRecords,
 } from "../hooks/useAttendanceRecords";
-import { useAttendanceMutations } from "../hooks/useAttendanceMutations";
+import { useCreateAttendanceRecord } from "../hooks/useCreateAttendanceRecord";
+import { useUpdateAttendanceRecord } from "../hooks/useUpdateAttendanceRecord";
+import { useDeleteAttendanceRecord } from "../hooks/useDeleteAttendanceRecord";
 
 function MarkAttendance() {
   const [editingRecordId, setEditingRecordId] = useState<number | null>(null);
@@ -18,19 +20,25 @@ function MarkAttendance() {
   const recordsQuery = useAttendanceRecords();
   const editingRecordQuery = useAttendanceRecord(editingRecordId);
 
-  const { createMutation, updateMutation, deleteMutation } =
-    useAttendanceMutations(() => {
-      setEditingRecordId(null);
-      setFormResetToken((token) => token + 1);
-    });
+  const createMutation = useCreateAttendanceRecord();
+  const updateMutation = useUpdateAttendanceRecord();
+  const deleteMutation = useDeleteAttendanceRecord();
 
   const isSubmitting = createMutation.isPending || updateMutation.isPending;
 
+  const onFormReset = () => {
+    setEditingRecordId(null);
+    setFormResetToken((token) => token + 1);
+  };
+
   const handleSubmit = (input: AttendanceRecordInput) => {
     if (editingRecordId) {
-      updateMutation.mutate({ id: editingRecordId, input });
+      updateMutation.mutate(
+        { id: editingRecordId, input },
+        { onSuccess: onFormReset },
+      );
     } else {
-      createMutation.mutate(input);
+      createMutation.mutate(input, { onSuccess: onFormReset });
     }
   };
 

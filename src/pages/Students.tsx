@@ -5,7 +5,8 @@ import "./Students.css";
 import type { Student, StudentInput } from "../types/student";
 import { useStudents } from "../hooks/useStudents";
 import { useAttendanceRecords } from "../hooks/useAttendanceRecords";
-import { useStudentMutations } from "../hooks/useStudentMutations";
+import { useCreateStudent } from "../hooks/useCreateStudent";
+import { useDeleteStudent } from "../hooks/useDeleteStudent";
 
 function Students() {
   const studentsQuery = useStudents();
@@ -18,11 +19,11 @@ function Students() {
     formState: { errors, isSubmitting },
   } = useForm<StudentInput>();
 
-  const { createStudentMutation, deleteStudentMutation } =
-    useStudentMutations(reset);
+  const createStudentMutation = useCreateStudent();
+  const deleteStudentMutation = useDeleteStudent();
 
   const onAddStudent = (input: StudentInput) => {
-    createStudentMutation.mutate(input);
+    createStudentMutation.mutate(input, { onSuccess: () => reset() });
   };
 
   const onDeleteStudent = (student: Student) => {
