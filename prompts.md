@@ -249,3 +249,21 @@ Help me build Login and Register pages with react-hook-form that call the backen
 
 Help me build a ProtectedRoute that checks for a real stored token (not mock state) and redirects to /login otherwise, wire it around the existing Dashboard/Students/Attendance routes, and generate tests for it plus the Login/Register forms and the fetch wrapper's refresh-and-retry behavior - review each and run them to confirm they actually pass.
 
+### Week 3 Day 4 Prompts
+
+### Prompt 1
+
+Explain the difference between a unit test, an API test, and an integration test, then audit the existing pytest suite against five specific cases (401 unauthenticated, 403-or-filtered on another user's data, 400 with a meaningful error, 201 with the correct payload shape, 403 on delete by a non-owner) and tell me honestly which ones are only thinly covered.
+
+### Prompt 2
+
+Strengthen the create-endpoint tests so they actually assert on the response body shape (not just the status code and a DB count) - explain what a test that only checks status_code == 201 would fail to catch.
+
+### Prompt 3
+
+Help me write a genuine integration test that goes through the real HTTP auth handshake - register, then login for a fresh token, then use that token to create/read/delete a resource - instead of force_authenticate, plus a negative-control test proving the flow actually fails without ever logging in.
+
+### Prompt 4
+
+There's no CI in this repo yet - help me set up a GitHub Actions workflow that runs the backend's ruff+pytest and the frontend's eslint+tsc+vitest on every push and pull request, and explain why "tests pass locally" isn't the same guarantee as "tests pass in CI."
+
