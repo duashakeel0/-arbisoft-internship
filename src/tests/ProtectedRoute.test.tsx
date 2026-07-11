@@ -5,6 +5,10 @@ import ProtectedRoute from "../routes/ProtectedRoute";
 import { AuthProvider } from "../context/AuthContext";
 import { setTokens } from "../lib/tokenStorage";
 
+vi.mock("../api/auth", () => ({
+  getMe: vi.fn().mockResolvedValue({ is_staff: false }),
+}));
+
 function renderWithRoute(initialEntry: string) {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
