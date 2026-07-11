@@ -231,3 +231,21 @@ Explain why checking permissions at the view level isn't enough if the queryset 
 
 Help me generate pytest tests proving: a non-admin gets 403 trying to create or delete a record, a non-admin's list only contains their own records, retrieving someone else's record 404s instead of 403 (queryset scoping vs object permission), and a non-admin can update their own record - review each and run them to confirm they actually pass.
 
+### Week 3 Day 3 Prompts
+
+### Prompt 1
+
+Explain what CORS actually blocks and why localStorage vs an httpOnly cookie is a real security tradeoff for storing a JWT, then help me confirm the existing django-cors-headers config already allows the Authorization header from the Vite dev server origin.
+
+### Prompt 2
+
+Help me build a fetch wrapper that attaches Authorization: Bearer <token> to every API request, and on a 401 tries exactly one silent token refresh and retries the original request before giving up - explain why a real app does this instead of just logging the user out on the first 401.
+
+### Prompt 3
+
+Help me build Login and Register pages with react-hook-form that call the backend, store the returned JWTs, and redirect to the dashboard on success, plus an AuthContext so the rest of the app can check "is this user logged in" without prop-drilling.
+
+### Prompt 4
+
+Help me build a ProtectedRoute that checks for a real stored token (not mock state) and redirects to /login otherwise, wire it around the existing Dashboard/Students/Attendance routes, and generate tests for it plus the Login/Register forms and the fetch wrapper's refresh-and-retry behavior - review each and run them to confirm they actually pass.
+
