@@ -55,6 +55,15 @@ class TestAttendanceRecordAPI:
         assert response.status_code == status.HTTP_201_CREATED
         assert AttendanceRecord.objects.count() == 1
 
+        # Payload shape, not just the status code - a caller relies on
+        # every one of these keys being present with the right value.
+        body = response.json()
+        assert body["student"] == student.id
+        assert body["date"] == "2026-07-06"
+        assert body["status"] == "Present"
+        assert "id" in body
+        assert "marked_at" in body
+
     def test_create_record_missing_date_returns_400(self, api_client, student):
         response = api_client.post(
             "/api/records/",

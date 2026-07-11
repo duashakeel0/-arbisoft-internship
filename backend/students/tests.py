@@ -44,6 +44,13 @@ class TestStudentAPI:
         assert response.status_code == status.HTTP_201_CREATED
         assert Student.objects.count() == 1
 
+        # Payload shape, not just the status code.
+        body = response.json()
+        assert body["student_id"] == "S201"
+        assert body["name"] == "Zara Malik"
+        assert body["department"] == "Data Science"
+        assert "id" in body
+
     def test_create_student_missing_name_returns_400(self, api_client):
         response = api_client.post(
             "/api/students/",
