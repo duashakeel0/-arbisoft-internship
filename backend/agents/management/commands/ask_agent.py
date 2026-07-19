@@ -36,6 +36,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from agents.hooks import PreHookBlocked, log_tool_call, run_pre_hooks
 from agents.memory import format_memory_for_prompt, load_memory
+from agents.plugins import PluginError
 from agents.skills import SKILL_FUNCTIONS, TOOL_SCHEMAS, SkillError
 
 MODEL = "claude-sonnet-5"
@@ -206,7 +207,7 @@ class Command(BaseCommand):
                 "tool_use_id": block.id,
                 "content": json.dumps(result),
             }
-        except (SkillError, httpx.HTTPStatusError) as error:
+        except (SkillError, PluginError, httpx.HTTPStatusError) as error:
             log_tool_call(
                 tool_name, tool_input, "ERROR", str(error), settings.AGENT_USERNAME
             )
