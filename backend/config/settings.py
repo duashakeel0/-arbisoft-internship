@@ -14,8 +14,16 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Loads backend/.env into os.environ for local dev (no-op if the file
+# doesn't exist, e.g. in production where real env vars are set
+# directly) - this is how secrets like ANTHROPIC_API_KEY reach
+# os.environ.get() calls below without ever being committed to git.
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -63,6 +71,7 @@ INSTALLED_APPS = [
     'students',
     'attendance',
     'accounts',
+    'agents',
 ]
 
 REST_FRAMEWORK = {
@@ -92,6 +101,11 @@ SPECTACULAR_SETTINGS = {
     'DESCRIPTION': 'Students & Attendance CRUD API',
     'VERSION': '1.0.0',
 }
+
+# Week 4: AI agents. Empty string (not None) so a missing key fails
+# with a clear "you forgot to set this" error instead of a confusing
+# TypeError deep inside the anthropic client.
+ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

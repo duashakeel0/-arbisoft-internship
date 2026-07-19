@@ -303,3 +303,29 @@ Build an AdminRoute (separate from the existing ProtectedRoute) that only admins
 
 Help me write tests for AdminRoute (redirects non-admins, renders for admins) and the Approvals page (empty state, lists pending users, approve success/failure), and fix the existing Login/ProtectedRoute tests that now break because AuthContext calls the real /me endpoint whenever a token is present - review each assertion and confirm it would fail if the admin check were removed.
 
+### Week 4 Day 1 Prompts
+
+### Prompt 1
+
+Explain the difference between a chatbot, a copilot, and an agent, and what the planner -> executor -> memory loop actually means in code, not just in theory - then help me install the Anthropic SDK and python-dotenv in the Django backend.
+
+### Prompt 2
+
+Help me wire up .env loading in Django settings so ANTHROPIC_API_KEY is never hardcoded or committed - add a backend/.env.example placeholder, confirm backend/.env is actually covered by .gitignore before creating it, and add the setting itself with a safe empty-string default.
+
+### Prompt 3
+
+Help me scaffold a new lightweight Django app for this called agents, and build a "hello agent" management command that sends one message to Claude and prints the response, with a clear error message (not a confusing crash) if the API key isn't set yet.
+
+### Prompt 4
+
+Explain chain-of-thought vs. the ReAct pattern (reasoning and acting in alternating steps) in plain terms, so I can write my own-words note on the difference between a chatbot and an agent for this ticket's acceptance criteria.
+
+**My own-words note — what's the difference between a chatbot and an agent?**
+
+A chatbot just answers whatever you ask it, one message at a time - it has no goal beyond replying to your last message, and it can't actually do anything outside the conversation. A copilot is a step up: it sits inside a tool and suggests the next thing you might want (like autocomplete), but you're still the one deciding and acting.
+
+An agent is different because it's given a goal, not just a question, and it runs in a loop until that goal is done: it **plans** what to do first, **acts** by actually calling a tool (not just describing what it would do), **observes** what came back, and then **reasons about what to do next** based on that result - repeating this until the goal is actually finished, not just until it's produced one reply. That loop (plan -> act -> observe -> repeat) is the real difference. A chatbot's "memory" is just the current conversation; an agent's loop means each step's result actually changes what it decides to do next, the way I use tools step by step - reading a file, deciding what that means, then deciding the next action - instead of guessing the whole answer in one shot.
+
+Function calling is what makes the "act" step reliable: instead of asking the model to describe an action in free text and hoping I parse it correctly, the model returns a structured, typed call (a specific tool name and arguments) that the code can execute directly - no guessing about formatting.
+
