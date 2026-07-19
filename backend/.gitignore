@@ -7,3 +7,4 @@ staticfiles/
 
 # Local runtime state for the ask_agent command, not source
 agents/agent_memory.json
+agents/agent_audit.log

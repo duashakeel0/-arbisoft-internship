@@ -80,12 +80,20 @@ def get_attendance_summary(
 
 
 def mark_attendance(
-    access_token: str, student_id: str, date: str, status: str
+    access_token: str,
+    student_id: str,
+    date: str,
+    status: str,
+    confirm: bool = False,
 ) -> dict:
     """Creates one attendance record. Real call: POST /api/records/ -
     fails with the real backend's actual error (e.g. 403 if the agent
     isn't logged in as an admin, 400 if a record already exists for
-    that student/date) rather than silently succeeding."""
+    that student/date) rather than silently succeeding.
+
+    confirm is read by the excessive-absences pre-hook in hooks.py, not
+    by this function - it's part of the schema so the model can pass it
+    back in, but marking attendance itself doesn't care about it."""
     student = _get_student_by_student_id(access_token, student_id)
 
     response = httpx.post(
@@ -217,6 +225,15 @@ TOOL_SCHEMAS = [
                     "type": "string",
                     "enum": ["Present", "Absent", "Late"],
                     "description": "The attendance status to record.",
+                },
+                "confirm": {
+                    "type": "boolean",
+                    "description": (
+                        "Set to true only after the user has explicitly "
+                        "confirmed a warning about this student already "
+                        "having several Absent records this month. Omit "
+                        "or leave false on a normal call."
+                    ),
                 },
             },
             "required": ["student_id", "date", "status"],
