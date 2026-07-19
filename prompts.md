@@ -353,3 +353,27 @@ A skill is a normal function underneath, but it only becomes usable by the agent
 
 The other real difference is that registering a skill means wiring it into a loop, not just calling it once. When the model decides it needs a tool, it doesn't run my function itself - it stops and asks for it (stop_reason == "tool_use"), my code runs the real function and gets a real result (or a real error, like the backend rejecting a duplicate attendance record), and I have to hand that back to the model as a new message before it can keep reasoning. So a skill isn't just "a function the agent can call" - it's a function plus a contract for how results (and failures) get reported back into the conversation so the model can decide what to do next, instead of guessing.
 
+### Week 4 Day 3 Prompts
+
+### Prompt 1
+
+Explain why an LLM's context window means I can't just keep appending every message to a conversation forever, then help me turn the one-shot ask_agent command into an interactive session that keeps a growing messages list across turns, so a follow-up like "how many times has he been present" can resolve "he" from a student named two turns earlier without repeating the ID.
+
+### Prompt 2
+
+Help me design a persistent key-value memory for the agent - explain why a plain JSON file is the right amount of complexity here instead of a database table or Redis, given the ticket only needs a handful of small facts, not a high-write-volume store.
+
+### Prompt 3
+
+Help me add a remember_fact tool the agent can call when the user asks it to remember something, and load whatever's already stored into the system prompt at the start of every session - explain why folding it into the system prompt (instead of only exposing a "recall_fact" tool the model has to think to call) is what actually makes a brand new session "already know" the fact without being told again.
+
+### Prompt 4
+
+Help me verify both kinds of memory are real, not just plausible-looking: prove in-context memory by piping a two-turn conversation into the REPL and checking the second turn's tool call uses the student ID from the first turn, and prove persistent memory by running two completely separate process invocations - one that stores a fact, and a second one afterward that recalls it - and checking the JSON file on disk in between.
+
+**My own-words note — what's the actual difference between in-context memory and persistent memory?**
+
+In-context memory is just the list of messages I keep re-sending on every request in a session - it's the entire reason "he" or "her" in a follow-up question can resolve to a student named three messages ago, because the model isn't remembering anything on its own between calls, it's re-reading the whole conversation every single time. That's also exactly why it's limited: every message in that list gets re-sent and re-read (and re-billed) on every turn, so a session that ran forever would eventually hit the context window's size limit - and even before it hits that wall, a huge history makes every response slower and more expensive for no benefit if most of it isn't relevant anymore. It also has a hard boundary: the instant the process exits, that list is gone. There's no "session 2" that remembers session 1 unless something wrote it down somewhere else.
+
+Persistent memory is that "somewhere else" - a small file on disk that survives past the process exiting, so a brand new run, with an empty messages list and zero conversation history, can still open with "I know Ali Khan is flagged at-risk" because I load that file and fold it into the system prompt before the first message is even sent. The key design choice is that it isn't the same kind of memory at a bigger size - it has to be selective. I can't just dump the whole conversation into the JSON file the way in-context memory dumps every message into the request; only specific, named facts get written (and a stable key means updating a fact overwrites it instead of piling up duplicates), because persistent storage that isn't selective just becomes a second, permanent version of the same context-window problem I was trying to solve.
+
