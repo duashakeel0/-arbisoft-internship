@@ -15,6 +15,8 @@ uses this to dispatch a tool_use request to the right implementation.
 import httpx
 from django.conf import settings
 
+from agents.memory import remember
+
 
 class SkillError(Exception):
     """Raised when a skill can't complete - caught by the command and
@@ -146,6 +148,16 @@ def get_at_risk_students(access_token: str, threshold: float) -> dict:
     return {"threshold": threshold, "at_risk_students": at_risk}
 
 
+def remember_fact(access_token: str, key: str, value: str) -> dict:
+    """Persists one fact to the local key-value store (agents/agent_memory.json)
+    so it's still there in a brand new process, not just this conversation.
+    access_token is unused - remembering a fact isn't a backend API call,
+    it's local state - but every skill is dispatched the same way from
+    ask_agent, so the signature stays consistent."""
+    remember(key, value)
+    return {"remembered": key, "value": value}
+
+
 TOOL_SCHEMAS = [
     {
         "name": "get_attendance_summary",
@@ -232,10 +244,41 @@ TOOL_SCHEMAS = [
             "required": ["threshold"],
         },
     },
+    {
+        "name": "remember_fact",
+        "description": (
+            "Persist a fact or preference so it's remembered in future "
+            "sessions, not just this conversation. Use this when the "
+            "user asks you to remember something - a display "
+            "preference (e.g. 'always show attendance as a "
+            "percentage'), or a flag about a student (e.g. 'Ali is "
+            "at-risk'). Pick a short, stable key so the same fact "
+            "gets overwritten instead of duplicated next time."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "key": {
+                    "type": "string",
+                    "description": (
+                        "A short, stable identifier for this fact, "
+                        "e.g. 'attendance_display_preference' or "
+                        "'at_risk_flag_S101'."
+                    ),
+                },
+                "value": {
+                    "type": "string",
+                    "description": "The fact or preference to remember.",
+                },
+            },
+            "required": ["key", "value"],
+        },
+    },
 ]
 
 SKILL_FUNCTIONS = {
     "get_attendance_summary": get_attendance_summary,
     "mark_attendance": mark_attendance,
     "get_at_risk_students": get_at_risk_students,
+    "remember_fact": remember_fact,
 }
