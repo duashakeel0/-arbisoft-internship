@@ -1,5 +1,7 @@
-"""Week 4 Day 2 + 3: ask the agent a question; it answers using real
-backend tools (skills), and now has two kinds of memory.
+"""Week 4 Day 2 + 3 + 4: ask the agent a question; it answers using real
+backend tools (skills), remembers things across turns and sessions, and
+every tool call now goes through a pre-hook (can block it) and a
+post-hook (logs what happened) before the result reaches Claude.
 
 Usage:
     python manage.py ask_agent "How many times was S101 present?"
@@ -17,6 +19,12 @@ system prompt, so a fact from last week's session is already "known"
 before the first message of a brand new session is even sent - the
 agent doesn't need to be told again, and it doesn't need to call a tool
 to look it up either.
+
+Hooks and audit log: agent_audit.log (via agents/hooks.py) records every
+tool call attempt - allowed, blocked, or failed - with a timestamp, the
+tool name, its inputs, and the outcome. A pre-hook can refuse to run a
+call at all (see the excessive-absences check on mark_attendance); the
+agent is not assumed safe by default just because a skill exists for it.
 """
 
 import json
@@ -26,6 +34,7 @@ import httpx
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
+from agents.hooks import PreHookBlocked, log_tool_call, run_pre_hooks
 from agents.memory import format_memory_for_prompt, load_memory
 from agents.skills import SKILL_FUNCTIONS, TOOL_SCHEMAS, SkillError
 
@@ -155,13 +164,18 @@ class Command(BaseCommand):
 
     def _run_tool(self, block, access_token: str) -> dict:
         """Executes one tool_use block and formats the outcome as a
-        tool_result content block, success or error either way."""
+        tool_result content block, success or error either way. Every
+        attempt - allowed, blocked, or failed - gets logged, since an
+        audit trail that only records the successful calls isn't one."""
         tool_name = block.name
         tool_input = block.input
         self.stdout.write(f"  -> calling {tool_name}({tool_input})")
 
         skill_function = SKILL_FUNCTIONS.get(tool_name)
         if skill_function is None:
+            log_tool_call(
+                tool_name, tool_input, "ERROR", "Unknown tool", settings.AGENT_USERNAME
+            )
             return {
                 "type": "tool_result",
                 "tool_use_id": block.id,
@@ -170,13 +184,32 @@ class Command(BaseCommand):
             }
 
         try:
+            run_pre_hooks(tool_name, tool_input, access_token)
+        except PreHookBlocked as blocked:
+            log_tool_call(
+                tool_name, tool_input, "BLOCKED", str(blocked), settings.AGENT_USERNAME
+            )
+            return {
+                "type": "tool_result",
+                "tool_use_id": block.id,
+                "content": str(blocked),
+                "is_error": True,
+            }
+
+        try:
             result = skill_function(access_token, **tool_input)
+            log_tool_call(
+                tool_name, tool_input, "OK", json.dumps(result), settings.AGENT_USERNAME
+            )
             return {
                 "type": "tool_result",
                 "tool_use_id": block.id,
                 "content": json.dumps(result),
             }
         except (SkillError, httpx.HTTPStatusError) as error:
+            log_tool_call(
+                tool_name, tool_input, "ERROR", str(error), settings.AGENT_USERNAME
+            )
             return {
                 "type": "tool_result",
                 "tool_use_id": block.id,

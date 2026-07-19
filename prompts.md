@@ -377,3 +377,27 @@ In-context memory is just the list of messages I keep re-sending on every reques
 
 Persistent memory is that "somewhere else" - a small file on disk that survives past the process exiting, so a brand new run, with an empty messages list and zero conversation history, can still open with "I know Ali Khan is flagged at-risk" because I load that file and fold it into the system prompt before the first message is even sent. The key design choice is that it isn't the same kind of memory at a bigger size - it has to be selective. I can't just dump the whole conversation into the JSON file the way in-context memory dumps every message into the request; only specific, named facts get written (and a stable key means updating a fact overwrites it instead of piling up duplicates), because persistent storage that isn't selective just becomes a second, permanent version of the same context-window problem I was trying to solve.
 
+### Week 4 Day 4 Prompts
+
+### Prompt 1
+
+Explain why an agent shouldn't be trusted by default just because a skill exists for an action - then help me design a pre-hook for mark_attendance that blocks recording another Absent for a student who's already been absent 5+ times this month, unless the caller explicitly passes a confirm flag.
+
+### Prompt 2
+
+Help me build a post-hook that logs every tool call - not just the ones that succeed - to a plain text file using Python's logging module, with a timestamp, the tool name, its inputs, and the outcome, formatted so a person can open and read it directly instead of it being a JSON dump.
+
+### Prompt 3
+
+Help me wire both hooks into the tool-execution path in ask_agent so a blocked call never reaches the real backend, but still gets logged as BLOCKED, and every allowed call gets logged as OK or ERROR depending on what the real API actually returned.
+
+### Prompt 4
+
+Help me verify the pre-hook and audit log are both real: seed a student with 5 real Absent records this month, confirm a 6th attempt gets blocked and nothing is written to the database, confirm passing confirm=true lets it through, and then read the actual audit log file to check every attempt (including the blocked ones) is captured in a readable line, not JSON.
+
+**My own-words note — what's the actual difference between a pre-hook and a post-hook, and why do both matter?**
+
+A pre-hook runs *before* the real action happens and gets a genuine veto - it can look at what the agent is about to do and simply refuse, so a bad call never reaches the backend at all. That's what makes it a safety layer and not just a warning: the excessive-absences check doesn't ask the model to be careful, it makes the dangerous version of the call physically not happen unless something (a `confirm=true`) explicitly overrides it. A post-hook can't do any of that - by the time it runs, the action (or the block, or the failure) has already happened. All it can do is write down what occurred.
+
+That's exactly why a post-hook still matters even though it can't stop anything: an audit trail's whole job is to answer "what did the agent actually do" after the fact, and that only works if it records *everything*, not just the successes. I made sure the post-hook logs blocked attempts and failed ones too - if it only logged the calls that went through cleanly, the log would tell a version of history where the agent never tried anything risky, which defeats the point of having an audit trail in the first place. Finding this out for real took catching my own mistake: while testing, I had several stray Django dev server processes left running from earlier sessions, all writing to the same local SQLite file at once, and the resulting data corruption (records with the wrong status, records missing entirely) looked at first like a bug in the hook logic itself. Tracing it back to duplicate processes rather than the actual code was a good reminder that "the output looks wrong" doesn't always mean the code I just wrote is wrong.
+
