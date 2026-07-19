@@ -107,6 +107,15 @@ SPECTACULAR_SETTINGS = {
 # TypeError deep inside the anthropic client.
 ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
 
+# The agent logs in through the real /api/auth/login/ endpoint like any
+# other client - it's bound by the exact same RBAC rules as a human
+# would be (e.g. mark_attendance fails for it unless this account is
+# an admin). Deliberately not a special "the AI can do anything"
+# bypass.
+AGENT_USERNAME = os.environ.get('AGENT_USERNAME', '')
+AGENT_PASSWORD = os.environ.get('AGENT_PASSWORD', '')
+AGENT_API_BASE_URL = os.environ.get('AGENT_API_BASE_URL', 'http://localhost:8000/api')
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',

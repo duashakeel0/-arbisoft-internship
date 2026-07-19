@@ -329,3 +329,27 @@ An agent is different because it's given a goal, not just a question, and it run
 
 Function calling is what makes the "act" step reliable: instead of asking the model to describe an action in free text and hoping I parse it correctly, the model returns a structured, typed call (a specific tool name and arguments) that the code can execute directly - no guessing about formatting.
 
+### Week 4 Day 2 Prompts
+
+### Prompt 1
+
+Help me design 3 "skills" (callable tools) for the CampusHub agent - get_attendance_summary, mark_attendance, get_at_risk_students - as real functions that call the actual Week 2/3 REST API over HTTP, not the Django ORM directly and not mocked data, so the agent is bound by the same endpoints and RBAC a human client would hit.
+
+### Prompt 2
+
+Explain the Anthropic tool-use JSON schema format (name, description, input_schema) and how the model decides which tool to call - then help me write the tool schemas so student_id refers to the human-readable roll number (like "S101") instead of the internal database id, since that's what a natural-language question would actually reference.
+
+### Prompt 3
+
+Help me build the full tool-use loop in a management command: send the question with the tool schemas, check stop_reason for "tool_use", run the matching skill function against the real running backend, send a tool_result back (including real error responses like a duplicate-record 400, not swallowing them), and repeat until Claude returns a final text answer.
+
+### Prompt 4
+
+Help me decide how the agent itself authenticates to call these endpoints - explain why logging it in as a real account through /api/auth/login/ (bound by that account's actual permissions) is safer than giving it a special bypass, and how to verify with real requests hitting the backend log that the skills aren't mocked.
+
+**My own-words note — what makes a "skill" different from just writing a Python function?**
+
+A skill is a normal function underneath, but it only becomes usable by the agent once it's described in a way the model can read *before* it runs anything - a name, a plain-language description of when to use it, and a schema for exactly which arguments it needs and what type each one is. That description is the whole interface: the model never sees my Python code, it only sees the schema, so if the description is vague or the argument names are unclear, the model will either pick the wrong tool or call it with bad arguments - the schema has to be as clear as documentation for a human, because it's the only thing standing in for one.
+
+The other real difference is that registering a skill means wiring it into a loop, not just calling it once. When the model decides it needs a tool, it doesn't run my function itself - it stops and asks for it (stop_reason == "tool_use"), my code runs the real function and gets a real result (or a real error, like the backend rejecting a duplicate attendance record), and I have to hand that back to the model as a new message before it can keep reasoning. So a skill isn't just "a function the agent can call" - it's a function plus a contract for how results (and failures) get reported back into the conversation so the model can decide what to do next, instead of guessing.
+
