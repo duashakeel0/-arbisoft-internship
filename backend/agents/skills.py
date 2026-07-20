@@ -16,6 +16,7 @@ import httpx
 from django.conf import settings
 
 from agents.memory import remember
+from agents.plugins import PLUGIN_FUNCTIONS, PLUGIN_TOOL_SCHEMAS
 
 
 class SkillError(Exception):
@@ -30,7 +31,13 @@ def _headers(access_token: str) -> dict:
 def _get_student_by_student_id(access_token: str, student_id: str) -> dict:
     """Looks up a student by their human-readable roll number (e.g.
     "S101"), not the internal numeric database id - that's what a
-    natural-language question will actually reference."""
+    natural-language question will actually reference.
+
+    Matches case-sensitively on purpose: student_id has no case-insensitive
+    uniqueness constraint, so "S101" and "s101" can both exist as distinct
+    real students. A case-insensitive match here would silently resolve
+    both to whichever one happened to sort first, quietly answering
+    questions about one student with another student's data."""
     response = httpx.get(
         f"{settings.AGENT_API_BASE_URL}/students/",
         headers=_headers(access_token),
@@ -38,7 +45,7 @@ def _get_student_by_student_id(access_token: str, student_id: str) -> dict:
     )
     response.raise_for_status()
     for student in response.json()["results"]:
-        if student["student_id"].lower() == student_id.lower():
+        if student["student_id"] == student_id:
             return student
     raise SkillError(f"No student found with student_id '{student_id}'.")
 
@@ -156,6 +163,50 @@ def get_at_risk_students(access_token: str, threshold: float) -> dict:
     return {"threshold": threshold, "at_risk_students": at_risk}
 
 
+def list_students(access_token: str) -> dict:
+    """Lists every student currently in the system. Real call: GET
+    /api/students/ - this is the "what's already there" half of the
+    roster-diffing demo, so create_student never runs against a guess."""
+    response = httpx.get(
+        f"{settings.AGENT_API_BASE_URL}/students/",
+        headers=_headers(access_token),
+        params={"page_size": 200},
+    )
+    response.raise_for_status()
+    students = response.json()["results"]
+    return {
+        "count": len(students),
+        "students": [
+            {
+                "student_id": s["student_id"],
+                "name": s["name"],
+                "department": s["department"],
+            }
+            for s in students
+        ],
+    }
+
+
+def create_student(
+    access_token: str, student_id: str, name: str, department: str
+) -> dict:
+    """Creates one new student record. Real call: POST /api/students/ -
+    fails with the real backend's actual validation error (e.g. 400 if
+    student_id already exists or isn't alphanumeric) rather than
+    silently succeeding."""
+    response = httpx.post(
+        f"{settings.AGENT_API_BASE_URL}/students/",
+        headers=_headers(access_token),
+        json={"student_id": student_id, "name": name, "department": department},
+    )
+    if response.status_code >= 400:
+        raise SkillError(
+            f"Backend rejected the request ({response.status_code}): "
+            f"{response.text}"
+        )
+    return response.json()
+
+
 def remember_fact(access_token: str, key: str, value: str) -> dict:
     """Persists one fact to the local key-value store (agents/agent_memory.json)
     so it's still there in a brand new process, not just this conversation.
@@ -182,7 +233,8 @@ TOOL_SCHEMAS = [
                     "type": "string",
                     "description": (
                         "The student's roll number, e.g. 'S101' - not "
-                        "an internal database ID."
+                        "an internal database ID. Case-sensitive: match "
+                        "the exact capitalization the user gave you."
                     ),
                 },
                 "start_date": {
@@ -215,7 +267,11 @@ TOOL_SCHEMAS = [
             "properties": {
                 "student_id": {
                     "type": "string",
-                    "description": "The student's roll number, e.g. 'S101'.",
+                    "description": (
+                        "The student's roll number, e.g. 'S101'. "
+                        "Case-sensitive: match the exact capitalization "
+                        "the user gave you."
+                    ),
                 },
                 "date": {
                     "type": "string",
@@ -262,6 +318,37 @@ TOOL_SCHEMAS = [
         },
     },
     {
+        "name": "list_students",
+        "description": (
+            "List every student currently in the system, with their "
+            "roll number, name, and department. Use this to check who's "
+            "already registered before adding anyone new."
+        ),
+        "input_schema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "create_student",
+        "description": (
+            "Add a new student to the system. Fails if the student_id "
+            "is already taken or isn't purely alphanumeric."
+        ),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "student_id": {
+                    "type": "string",
+                    "description": "New unique roll number, letters/numbers only.",
+                },
+                "name": {"type": "string", "description": "The student's full name."},
+                "department": {
+                    "type": "string",
+                    "description": "The student's department, e.g. 'CS'.",
+                },
+            },
+            "required": ["student_id", "name", "department"],
+        },
+    },
+    {
         "name": "remember_fact",
         "description": (
             "Persist a fact or preference so it's remembered in future "
@@ -291,11 +378,14 @@ TOOL_SCHEMAS = [
             "required": ["key", "value"],
         },
     },
-]
+] + PLUGIN_TOOL_SCHEMAS
 
 SKILL_FUNCTIONS = {
     "get_attendance_summary": get_attendance_summary,
     "mark_attendance": mark_attendance,
     "get_at_risk_students": get_at_risk_students,
+    "list_students": list_students,
+    "create_student": create_student,
     "remember_fact": remember_fact,
+    **PLUGIN_FUNCTIONS,
 }

@@ -401,3 +401,27 @@ A pre-hook runs *before* the real action happens and gets a genuine veto - it ca
 
 That's exactly why a post-hook still matters even though it can't stop anything: an audit trail's whole job is to answer "what did the agent actually do" after the fact, and that only works if it records *everything*, not just the successes. I made sure the post-hook logs blocked attempts and failed ones too - if it only logged the calls that went through cleanly, the log would tell a version of history where the agent never tried anything risky, which defeats the point of having an audit trail in the first place. Finding this out for real took catching my own mistake: while testing, I had several stray Django dev server processes left running from earlier sessions, all writing to the same local SQLite file at once, and the resulting data corruption (records with the wrong status, records missing entirely) looked at first like a bug in the hook logic itself. Tracing it back to duplicate processes rather than the actual code was a good reminder that "the output looks wrong" doesn't always mean the code I just wrote is wrong.
 
+### Week 4 Day 5 Prompts
+
+### Prompt 1
+
+Help me add a file-read plugin that lets the agent read a .txt or .pdf file (using pypdf for PDF text extraction) - explain why it shouldn't be allowed to read any path on the filesystem just because the tool exists, and help me restrict it to one allowlisted folder with real path-traversal protection, not just a string prefix check.
+
+### Prompt 2
+
+Help me add a web-search plugin using a free, keyless API (DuckDuckGo's Instant Answer API) instead of a paid provider that needs signup - then help me debug why my first request came back empty, which turned out to be a missing User-Agent header, and confirm it returns real results for topics it covers and a clean error (not a crash) for ones it doesn't.
+
+### Prompt 3
+
+Help me add list_students and create_student as real skills (GET/POST /api/students/) so the agent has something to diff a file's contents against and something to act on the diff with, then help me build a real sample roster.pdf (using fpdf2 just to author the test fixture, not as a runtime dependency) so the file-read plugin has genuine PDF content to extract, not a renamed .txt.
+
+### Prompt 4
+
+Help me design and run a single prompt that forces at least 3 sequential tool calls where each one depends on the previous result - read the roster file, list the current students, diff them, then create only the ones that are missing - and also have the same prompt surface a fact stored back in ticket 3, so the demo proves memory, skills, plugins, and the ticket-4 audit log are all working together, not just individually.
+
+**My own-words note — what's actually different between a "skill" and a "plugin," and what does multi-step reasoning look like in practice, not just in theory?**
+
+Nothing about the *shape* changes - a plugin is registered in TOOL_SCHEMAS and SKILL_FUNCTIONS exactly the way a skill is, and the model can't tell the difference between calling read_file and calling mark_attendance; both are just a name, a schema, and a function. The real difference is where the risk lives. A skill like mark_attendance only ever talks to CampusHub's own API, so the worst it can do is something the backend's own permissions and validation already guard against. A plugin reaches further out - read_file touches the actual filesystem, web_search calls someone else's server - so the danger isn't "the agent misuses CampusHub," it's "the agent does something outside CampusHub's control entirely." That's why read_file needed its own guard (the allowlisted folder) even though nothing in ticket 4's hooks asked for one specifically - the "don't trust it by default" principle doesn't stop applying just because the new tool isn't touching attendance data.
+
+Multi-step reasoning stopped being an abstract idea the moment I watched the roster demo run: the model didn't get a plan handed to it, it called read_file, actually looked at what came back, decided from that text which two entries might be new, called list_students to check against real data before assuming anything, and only *then* decided S104 and S105 specifically needed create_student - it didn't call create_student for S101 or S103 because the previous tool result told it not to. If list_students had come back differently, the third and fourth calls would have been different students. That's the actual test for whether something is multi-hop reasoning versus just several tool calls stapled together: would step 3 change if step 2's result had been different? Here it genuinely would have.
+
