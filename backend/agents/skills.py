@@ -31,7 +31,13 @@ def _headers(access_token: str) -> dict:
 def _get_student_by_student_id(access_token: str, student_id: str) -> dict:
     """Looks up a student by their human-readable roll number (e.g.
     "S101"), not the internal numeric database id - that's what a
-    natural-language question will actually reference."""
+    natural-language question will actually reference.
+
+    Matches case-sensitively on purpose: student_id has no case-insensitive
+    uniqueness constraint, so "S101" and "s101" can both exist as distinct
+    real students. A case-insensitive match here would silently resolve
+    both to whichever one happened to sort first, quietly answering
+    questions about one student with another student's data."""
     response = httpx.get(
         f"{settings.AGENT_API_BASE_URL}/students/",
         headers=_headers(access_token),
@@ -39,7 +45,7 @@ def _get_student_by_student_id(access_token: str, student_id: str) -> dict:
     )
     response.raise_for_status()
     for student in response.json()["results"]:
-        if student["student_id"].lower() == student_id.lower():
+        if student["student_id"] == student_id:
             return student
     raise SkillError(f"No student found with student_id '{student_id}'.")
 
@@ -227,7 +233,8 @@ TOOL_SCHEMAS = [
                     "type": "string",
                     "description": (
                         "The student's roll number, e.g. 'S101' - not "
-                        "an internal database ID."
+                        "an internal database ID. Case-sensitive: match "
+                        "the exact capitalization the user gave you."
                     ),
                 },
                 "start_date": {
@@ -260,7 +267,11 @@ TOOL_SCHEMAS = [
             "properties": {
                 "student_id": {
                     "type": "string",
-                    "description": "The student's roll number, e.g. 'S101'.",
+                    "description": (
+                        "The student's roll number, e.g. 'S101'. "
+                        "Case-sensitive: match the exact capitalization "
+                        "the user gave you."
+                    ),
                 },
                 "date": {
                     "type": "string",
