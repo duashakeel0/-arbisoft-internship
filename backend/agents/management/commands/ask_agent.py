@@ -147,13 +147,20 @@ class Command(BaseCommand):
 
     def _login(self) -> str:
         """Authenticates as the agent's own account through the real
-        login endpoint - the same JWT flow a human client uses."""
+        login endpoint - the same JWT flow a human client uses.
+
+        Explicit generous timeout: password hashing (PBKDF2) makes
+        login the slowest endpoint in the API by design, and on a
+        loaded dev machine it can take several seconds - comfortably
+        past httpx's ~5s default, which turns a merely slow login into
+        a hard failure for no real reason."""
         response = httpx.post(
             f"{settings.AGENT_API_BASE_URL}/auth/login/",
             json={
                 "username": settings.AGENT_USERNAME,
                 "password": settings.AGENT_PASSWORD,
             },
+            timeout=20.0,
         )
         if response.status_code != 200:
             raise CommandError(

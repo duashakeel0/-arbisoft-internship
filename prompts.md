@@ -425,3 +425,69 @@ Nothing about the *shape* changes - a plugin is registered in TOOL_SCHEMAS and S
 
 Multi-step reasoning stopped being an abstract idea the moment I watched the roster demo run: the model didn't get a plan handed to it, it called read_file, actually looked at what came back, decided from that text which two entries might be new, called list_students to check against real data before assuming anything, and only *then* decided S104 and S105 specifically needed create_student - it didn't call create_student for S101 or S103 because the previous tool result told it not to. If list_students had come back differently, the third and fourth calls would have been different students. That's the actual test for whether something is multi-hop reasoning versus just several tool calls stapled together: would step 3 change if step 2's result had been different? Here it genuinely would have.
 
+## [Multi-Agent] MCP, Multi-Agent Orchestration & Tool Design
+
+### Day 1 — MCP Prompts
+
+### Prompt 1
+
+Explain MCP's actual architecture before I write any code - the transport model (stdio vs SSE), capability negotiation during initialize, and the three primitive types (resources, tools, prompts) - and why a standard protocol here removes the need for one bespoke integration per client (Claude Code, Cursor, a custom app all speaking the same thing).
+
+### Prompt 2
+
+Help me scaffold an MCP server for CampusHub using the official Python SDK's FastMCP - reusing the exact functions in agents/skills.py that the Week 4 agent already uses instead of writing a second copy of the same HTTP calls, so the MCP server and the CLI agent share one source of truth for "how CampusHub's API is called."
+
+### Prompt 3
+
+Help me design the resources and tools with good names and descriptions (students://list, attendance://summary/{student_id}, mark_attendance, get_at_risk_students) and structured error responses using FastMCP's ResourceError/ToolError, not raw exceptions - then wire mark_attendance through the same excessive-absence pre-hook and audit-log post-hook from Week 4 Day 4, so there's one safety layer and one audit trail regardless of whether the CLI agent or an MCP client is calling it.
+
+### Prompt 4
+
+Help me verify the server for real using the MCP Inspector CLI (tools/list, resources/list, resources/templates/list, resources/read, tools/call) against the actual running Django backend, not a mock - including a deliberately invalid call to confirm the structured error path actually returns isError: true with a clean message - then help me debug why npx kept failing to resolve the Inspector's own package.json when run from inside this repo's directory tree.
+
+**My own-words note — what does MCP actually solve, and what's the real difference between a "skill" and an MCP tool?**
+
+Before this ticket, "connect an AI to your app" meant writing custom glue code for whatever specific AI client you happened to be using - a ChatGPT plugin format, a LangChain tool, a hand-rolled tool-use loop like ask_agent.py. Every new client meant redoing that integration from scratch, even though the underlying action ("call GET /api/students/") never changed. MCP fixes this by standardizing the *shape* of that connection - one JSON-RPC protocol, one way to describe a tool's schema, one way to return an error - so any MCP-speaking client can talk to any MCP-speaking server with zero integration code specific to either side. That's the actual value: not that it makes tools smarter, but that it makes the wiring reusable.
+
+Concretely, this meant I didn't write a second version of mark_attendance for MCP - campushub_server.py imports the exact same function from agents/skills.py that ask_agent.py already calls. The "MCP tool" isn't new logic, it's a thin adapter that describes an existing function in MCP's format and translates its exceptions into MCP's structured error shape. The one thing that genuinely is new is capability negotiation: an MCP client doesn't just start calling tools blindly, it first asks the server what it supports (via `initialize`), and the server answers with exactly what it exposes. That's what let the Inspector call `tools/list` and get back real JSON schemas without me writing any documentation by hand - the schema *is* the documentation, generated from the same function signatures the server actually runs.
+
+### Day 2 — Multi-Agent Prompts
+
+### Prompt 1
+
+Explain the supervisor/worker pattern and why narrow, single-purpose tool sets are easier to debug than one agent holding every tool - then help me design a Reporter worker (list_students + get_attendance_summary only) and a Risk Analyser worker (get_at_risk_students only), each its own scoped tool-use loop, neither aware the other exists.
+
+### Prompt 2
+
+Help me design Pydantic schemas for each worker's output (WeeklyAttendanceReport, AtRiskReport) and wire model_validate_json into the hand-off point where the supervisor receives a worker's result - explain why this specific boundary (not inside the worker, not inside the supervisor's own reasoning) is where validation actually needs to happen to catch a worker's malformed output before it corrupts anything downstream.
+
+### Prompt 3
+
+Help me build a tracing layer that's distinct from Week 4's flat agent_audit.log - it needs an agent name and a latency on every line, because once a supervisor is calling workers that each call their own tools, "which agent did this" is the one thing a flat audit log can't answer, and that's exactly the question you need answered first when a multi-agent run breaks.
+
+### Prompt 4
+
+Help me build the supervisor itself: it has no direct API access, only two tools that are literally "run the Reporter worker" and "run the Risk Analyser worker" - walk me through why the supervisor deciding *which* worker(s) a goal needs (not always calling both) is what makes this routing and not just "run everything every time."
+
+### Prompt 5 — the deliberate failure
+
+Help me deliberately break the Reporter worker in a realistic way (not a syntax error - a schema mismatch, the kind a person actually makes) and predict, before running it, exactly what the trace log should show if my hand-off validation is working correctly.
+
+**Deliberately introduced failure - what I broke, what the trace showed, how I fixed it:**
+
+*What I broke:* I changed one word in REPORTER_TOOL_SCHEMAS's system prompt - told the Reporter worker to name a field `"presence_count"` instead of `"present"` in its final JSON, while leaving the Pydantic schema (`StudentAttendanceLine.present: int`) untouched. This is a realistic bug, not a fake one: it's exactly what happens when a prompt gets edited without updating the schema it's supposed to produce, or vice versa.
+
+*What happened when I ran it:* The run didn't crash. The Reporter worker's own 9 tool calls (list_students + 8x get_attendance_summary) all succeeded normally - real data came back correctly for every student. The worker then produced valid JSON, just with the wrong field name. `WeeklyAttendanceReport.model_validate_json(raw)` inside `run_reporter_worker` raised a real `pydantic.ValidationError` ("8 validation errors for WeeklyAttendanceReport, students.0.present: Field required"), which propagated up into `supervisor.py`'s `_dispatch_worker`, was caught by the `except ValidationError` branch, and got logged to the trace as a single ERROR line for `supervisor -> run_reporter_worker`, alongside every prior OK line for the worker's own internal tool calls. The supervisor then didn't crash either - it received the validation error as a tool_result with `is_error: true`, reasoned about it, told the user the report generation failed and why, and *still went on to successfully run the Risk Analyser worker* and return a coherent partial answer.
+
+*What the trace showed, and why it mattered:* Reading `multiagent_trace.log` top to bottom for that run, every `worker-reporter` line was OK with correct real data - which immediately rules out the backend, the tools, and the HTTP layer as the problem. The *only* ERROR line was `supervisor | run_reporter_worker | -> validation failed: ... students.0.present ... Field required`, appearing only after all 9 successful nested calls. That ordering is the entire diagnosis: everything below the validation boundary worked; only the hand-off itself failed. Without the trace, "the weekly report failed" could mean a dozen different things - a bad API call, an auth failure, a timeout. With it, I knew within one line exactly which JSON contract was violated and which field. The supervisor's own guess in its final answer ("this looks like a backend data issue") was actually *wrong* - a plausible-sounding guess an LLM makes without access to the trace - which is itself a good demonstration of why the trace log, not the agent's own explanation, is the source of truth when debugging a multi-agent system.
+
+*The fix:* Reverted the field name back to `"present"` in `REPORTER_SYSTEM_PROMPT`, matching the schema. Re-ran the exact same goal - the trace showed a clean run end to end (all worker-reporter calls OK, `run_reporter_worker` OK, `run_risk_analyser_worker` OK), and the supervisor's final answer matched the correct, complete report.
+
+*Two more real bugs found along the way (not deliberately introduced, just genuinely hit):* (1) The supervisor's first successful answer used emoji that this Windows terminal's cp1252 encoding couldn't print, crashing the command with `UnicodeEncodeError` right after printing "Supervisor:" - fixed by encoding the final answer with `errors="replace"` before writing it, so an unusual character degrades gracefully instead of crashing a otherwise-successful run. (2) Two separate login attempts took 5.1s and 6.0s respectively (Django's password hashing is deliberately slow), consistently exceeding httpx's ~5s default timeout and causing "Agent login failed: timed out" even though the login itself was working correctly, just slowly - fixed by setting an explicit 20s timeout on the login call in both `mcp_server/auth.py` and `ask_agent.py`. Neither of these was the assignment's required deliberate failure, but both were caught and fixed using the same "read the actual evidence, don't guess" instinct the tracing exercise is meant to build.
+
+**My own-words note — supervisor/worker architecture, and why validation has to sit exactly at the hand-off.**
+
+The value of narrow workers isn't really about safety in the Week 4 hooks sense - it's about the size of the thing you have to hold in your head when something goes wrong. A worker with two tools can fail in roughly two ways. One agent with every CampusHub tool available could fail in combinatorially more ways, and a trace line telling you "the agent called get_at_risk_students" wouldn't tell you *why* it was even trying to - was it supposed to be reporting, or analysing risk, or something else? Splitting by role means the trace log's `agent_name` column already answers "what was this agent even trying to do" before you've read a single input or output.
+
+Validation belonging specifically at the hand-off, not earlier or later, is the actual lesson from the deliberate failure. I could have validated the raw tool results *inside* the worker instead - but that wouldn't have caught this bug at all, because every individual tool call was already correct; the bug was in how the *worker itself* assembled its final answer from those correct pieces. I could also have skipped validation and let the supervisor try to read the malformed JSON directly - but then the failure wouldn't announce itself as a clean, structured error, it would show up as the supervisor silently misinterpreting `presence_count` as something else, or hallucinating a `present` value that was never actually there, and I'd have no idea anything was wrong until someone noticed the report looked off. The hand-off is specifically where a worker's *promise* (its schema) meets the supervisor's *trust* in that promise - and that's exactly the seam where a broken contract needs to fail loudly instead of quietly.
+
