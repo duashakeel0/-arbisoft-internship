@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "campushub": {
+      "command": "backend/venv/Scripts/python.exe",
+      "args": ["backend/mcp_server/campushub_server.py"],
+      "description": "CampusHub MCP server - exposes real student/attendance data and actions. Requires the backend dev server (manage.py runserver 8000) to be running."
+    }
+  }
+}
